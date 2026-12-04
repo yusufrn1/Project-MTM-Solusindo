@@ -1,8 +1,8 @@
 # Dokumen Teknis Modul 8 — RESTful API dengan Route Handlers
 
-Nama/NIM: Muhammad Yusuf / [isi NIM]
+Nama/NIM: Yusuf Rizky Nugroho / 105224012
 
-Repositori: [isi URL repository]
+Repositori: (https://github.com/yusufrn1/Project-MTM-Solusindo/tree/week-8)
 
 Branch kerja: `praktikum/modul-08`
 
