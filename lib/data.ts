@@ -51,7 +51,7 @@ const visualKategori: Record<string, Pick<Produk, "image" | "imageAlt">> = {
   },
 };
 
-function verifikasiIntegritasProduk(product: {
+export function verifikasiIntegritasProduk(product: {
   name: string;
   category: string;
   description: string;

@@ -1,0 +1,164 @@
+import { NextRequest } from "next/server";
+import { Prisma } from "@/generated/prisma/client";
+import { prisma } from "@/lib/prisma";
+import {
+  skemaProdukApi,
+  skemaQueryProdukApi,
+} from "@/lib/skema";
+import { gambarUntukKategori } from "@/lib/data";
+import {
+  createProductSignature,
+  getProductIntegrityKey,
+  serializeProductIntegrityPayload,
+} from "@/lib/crypto/product-integrity";
+import {
+  problem,
+  readJson,
+  validationProblem,
+} from "@/lib/api/problem";
+import { z } from "zod";
+
+export async function GET(request: NextRequest) {
+  const instance = request.nextUrl.pathname;
+
+  const query = skemaQueryProdukApi.safeParse({
+    halaman: request.nextUrl.searchParams.get("halaman") ?? undefined,
+    batas: request.nextUrl.searchParams.get("batas") ?? undefined,
+    category: request.nextUrl.searchParams.get("category") ?? undefined,
+    active: request.nextUrl.searchParams.get("active") ?? undefined,
+  });
+
+  if (!query.success) {
+    return problem(
+      400,
+      "Bad Request",
+      "Parameter kueri tidak valid.",
+      instance,
+      { errors: z.flattenError(query.error).fieldErrors },
+    );
+  }
+
+  const { halaman, batas, category, active } = query.data;
+
+  const where: Prisma.ProductWhereInput = {
+    ...(category ? { category } : {}),
+    ...(active !== undefined ? { active } : {}),
+  };
+
+  const [total, products] = await prisma.$transaction([
+    prisma.product.count({ where }),
+    prisma.product.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      skip: (halaman - 1) * batas,
+      take: batas,
+      select: {
+        id: true,
+        name: true,
+        category: true,
+        description: true,
+        features: true,
+        active: true,
+        image: true,
+        imageAlt: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    }),
+  ]);
+
+  return Response.json({
+    data: products,
+    meta: {
+      halaman,
+      batas,
+      total,
+      totalHalaman: Math.ceil(total / batas),
+    },
+  });
+}
+
+export async function POST(request: NextRequest) {
+  const instance = request.nextUrl.pathname;
+
+  const body = await readJson(request);
+
+  if (!body.success) {
+    return body.response;
+  }
+
+  const hasil = skemaProdukApi.safeParse(body.data);
+
+  if (!hasil.success) {
+    return validationProblem(hasil.error, instance);
+  }
+
+  const visual = gambarUntukKategori(hasil.data.category);
+
+  const payload = {
+    name: hasil.data.name,
+    category: hasil.data.category,
+    description: hasil.data.description,
+    features: hasil.data.features,
+    active: hasil.data.active ?? true,
+    image: visual.image,
+    imageAlt: visual.imageAlt,
+  };
+
+  const integrityTag = createProductSignature(
+    serializeProductIntegrityPayload(payload),
+    getProductIntegrityKey(),
+  );
+
+  try {
+    const product = await prisma.product.create({
+      data: {
+        ...payload,
+        integrityTag,
+      },
+      select: {
+        id: true,
+        name: true,
+        category: true,
+        description: true,
+        features: true,
+        active: true,
+        image: true,
+        imageAlt: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+
+    return Response.json(
+      { data: product },
+      {
+        status: 201,
+        headers: {
+          Location: `/api/v1/products/${product.id}`,
+        },
+      },
+    );
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2002"
+    ) {
+      return problem(
+        409,
+        "Conflict",
+        "Nama produk sudah digunakan.",
+        instance,
+      );
+    }
+
+    console.error("POST /api/v1/products gagal:", error);
+
+    return problem(
+      500,
+      "Internal Server Error",
+      "Terjadi kesalahan saat menyimpan produk.",
+      instance,
+    );
+  }
+}

@@ -94,3 +94,41 @@ export const skemaUlasan = z.object({
     .min(5, "Ulasan minimal 5 karakter.")
     .max(500, "Ulasan maksimal 500 karakter."),
 });
+// Schema khusus REST API Produk
+// Berbeda dari schema form karena API menerima JSON dengan tipe data Prisma.
+
+const fieldProdukApi = {
+  name: z.string().trim().min(3).max(80),
+  category: z.enum(kategoriProduk),
+  description: z.string().trim().min(10).max(300),
+  features: z.array(z.string().trim().min(1)).min(1),
+  active: z.boolean().optional(),
+};
+
+export const skemaProdukApi = z.object(fieldProdukApi).strict();
+
+export const skemaPatchProdukApi = z
+  .object(fieldProdukApi)
+  .partial()
+  .strict()
+  .refine((data) => Object.keys(data).length > 0, {
+    message: "Minimal satu field harus diisi.",
+  });
+
+export const skemaQueryProdukApi = z.object({
+  halaman: z.coerce.number().int().min(1).default(1),
+  batas: z.coerce.number().int().min(1).max(50).default(10),
+  category: z.enum(kategoriProduk).optional(),
+  active: z
+    .enum(["true", "false"])
+    .transform((value) => value === "true")
+    .optional(),
+});
+
+export const skemaIdApi = z.object({
+  id: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(Number.MAX_SAFE_INTEGER),
+});
