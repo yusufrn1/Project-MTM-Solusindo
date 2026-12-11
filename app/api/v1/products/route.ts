@@ -1,4 +1,4 @@
-import { NextRequest } from "next/server";
+import { revalidateTag } from "next/cache";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import {
@@ -18,14 +18,15 @@ import {
 } from "@/lib/api/problem";
 import { z } from "zod";
 
-export async function GET(request: NextRequest) {
-  const instance = request.nextUrl.pathname;
+export async function GET(request: Request) {
+  const url = new URL(request.url);
+  const instance = url.pathname;
 
   const query = skemaQueryProdukApi.safeParse({
-    halaman: request.nextUrl.searchParams.get("halaman") ?? undefined,
-    batas: request.nextUrl.searchParams.get("batas") ?? undefined,
-    category: request.nextUrl.searchParams.get("category") ?? undefined,
-    active: request.nextUrl.searchParams.get("active") ?? undefined,
+    halaman: url.searchParams.get("halaman") ?? undefined,
+    batas: url.searchParams.get("batas") ?? undefined,
+    category: url.searchParams.get("category") ?? undefined,
+    active: url.searchParams.get("active") ?? undefined,
   });
 
   if (!query.success) {
@@ -78,8 +79,8 @@ export async function GET(request: NextRequest) {
   });
 }
 
-export async function POST(request: NextRequest) {
-  const instance = request.nextUrl.pathname;
+export async function POST(request: Request) {
+  const instance = new URL(request.url).pathname;
 
   const body = await readJson(request);
 
@@ -129,6 +130,8 @@ export async function POST(request: NextRequest) {
         updatedAt: true,
       },
     });
+
+    revalidateTag("produk", "max");
 
     return Response.json(
       { data: product },

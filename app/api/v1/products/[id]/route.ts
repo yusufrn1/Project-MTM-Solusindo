@@ -1,4 +1,4 @@
-import { NextRequest } from "next/server";
+import { revalidateTag } from "next/cache";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import {
@@ -35,10 +35,10 @@ function rekamanTidakAda(error: unknown) {
 }
 
 export async function GET(
-  request: NextRequest,
+  request: Request,
   { params }: Context,
 ) {
-  const instance = request.nextUrl.pathname;
+  const instance = new URL(request.url).pathname;
   const hasilId = await bacaId(params);
 
   if (!hasilId.success) {
@@ -82,10 +82,10 @@ return Response.json({ data });
 }
 
 export async function PATCH(
-  request: NextRequest,
+  request: Request,
   { params }: Context,
 ) {
-  const instance = request.nextUrl.pathname;
+  const instance = new URL(request.url).pathname;
 
   const hasilId = await bacaId(params);
 
@@ -152,6 +152,8 @@ export async function PATCH(
       },
     });
 
+    revalidateTag("produk", "max");
+
     return Response.json({ data: product });
   } catch (error) {
     if (
@@ -176,10 +178,10 @@ export async function PATCH(
 }
 
 export async function DELETE(
-  request: NextRequest,
+  request: Request,
   { params }: Context,
 ) {
-  const instance = request.nextUrl.pathname;
+  const instance = new URL(request.url).pathname;
 
   const hasilId = await bacaId(params);
 
@@ -211,6 +213,8 @@ export async function DELETE(
     await prisma.product.delete({
       where: { id: hasilId.data.id },
     });
+
+    revalidateTag("produk", "max");
 
     return new Response(null, { status: 204 });
   } catch (error) {

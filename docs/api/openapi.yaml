@@ -152,6 +152,25 @@ paths:
           $ref: "#/components/responses/Problem"
         "500":
           $ref: "#/components/responses/Problem"
+  /cuaca:
+    get:
+      summary: Informasi suhu terkini di sekitar kampus
+      operationId: ambilCuaca
+      responses:
+        "200":
+          description: Data suhu berhasil diambil dari Open-Meteo
+          headers:
+            Cache-Control:
+              description: Mencegah penyimpanan cache untuk data real-time
+              schema:
+                type: string
+                example: no-store
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Cuaca"
+        "503":
+          $ref: "#/components/responses/Problem"
 components:
   parameters:
     IdProduk:
@@ -332,6 +351,18 @@ components:
           properties:
             total:
               type: integer
+    Cuaca:
+      type: object
+      required:
+        - suhuC
+        - waktu
+      properties:
+        suhuC:
+          type: number
+          example: 31.2
+        waktu:
+          type: string
+          example: "2026-10-16T15:30"
     Problem:
       type: object
       required:
