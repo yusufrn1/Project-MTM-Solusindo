@@ -7,13 +7,15 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "vitest run",
+    "test": "vitest",
+    "test:run": "vitest run",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
-    "db:test": "RUN_DB_TESTS=1 vitest run tests/prisma-crud.integration.test.ts",
+    "db:test": "dotenv -e .env.test -- prisma migrate deploy",
+    "db:test:integration": "RUN_DB_TESTS=1 vitest run tests/prisma-crud.integration.test.ts",
     "security:hash-demo": "tsx scripts/hash-demo-password.ts",
     "security:test": "vitest run tests/access-control.test.ts tests/password.test.ts",
     "security:sign-products": "tsx scripts/sign-existing-products.ts"
@@ -35,12 +37,15 @@
     "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "dotenv-cli": "^11.1.0",
     "eslint": "^9",
     "eslint-config-next": "16.4.1",
     "prisma": "^7.10.1",
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
     "typescript": "^5",
+    "vite": "^7.3.8",
+    "vite-tsconfig-paths": "^6.1.1",
     "vitest": "^3.2.7"
   }
 }

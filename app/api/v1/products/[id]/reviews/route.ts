@@ -1,4 +1,3 @@
-import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { skemaIdApi } from "@/lib/skema";
 import { problem } from "@/lib/api/problem";
@@ -8,10 +7,10 @@ type Context = {
 };
 
 export async function GET(
-  request: NextRequest,
+  request: Request,
   { params }: Context,
 ) {
-  const instance = request.nextUrl.pathname;
+  const instance = new URL(request.url).pathname;
   const { id } = await params;
   const hasilId = skemaIdApi.safeParse({ id });
 
