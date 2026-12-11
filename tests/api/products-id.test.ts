@@ -6,9 +6,13 @@ vi.mock("next/cache", () => ({
   cacheLife: vi.fn(),
   cacheTag: vi.fn(),
 }));
+vi.mock("@/lib/dal", () => ({
+  ambilSesi: vi.fn(),
+}));
 
 import { revalidateTag } from "next/cache";
 import { DELETE, GET, PATCH } from "@/app/api/v1/products/[id]/route";
+import { ambilSesi } from "@/lib/dal";
 import {
   createProductSignature,
   getProductIntegrityKey,
@@ -32,6 +36,12 @@ describe("API /api/v1/products/[id] (detail, ubah, hapus)", () => {
     }
 
     vi.clearAllMocks();
+    vi.mocked(ambilSesi).mockResolvedValue({
+      id: "admin-uji-crud",
+      peran: "ADMIN",
+      name: "Admin Uji",
+      email: "admin@contoh.test",
+    });
     await prisma.review.deleteMany();
     await prisma.product.deleteMany();
 

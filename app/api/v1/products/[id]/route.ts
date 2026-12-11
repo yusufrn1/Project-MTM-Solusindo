@@ -1,22 +1,21 @@
 import { revalidateTag } from "next/cache";
 import { Prisma } from "@/generated/prisma/client";
-import { prisma } from "@/lib/prisma";
-import {
-  skemaPatchProdukApi,
-  skemaIdApi,
-} from "@/lib/skema";
-import { gambarUntukKategori } from "@/lib/data";
-import { verifikasiIntegritasProduk } from "@/lib/data";
-import {
-  createProductSignature,
-  getProductIntegrityKey,
-  serializeProductIntegrityPayload,
-} from "@/lib/crypto/product-integrity";
 import {
   problem,
   readJson,
   validationProblem,
 } from "@/lib/api/problem";
+import {
+  createProductSignature,
+  getProductIntegrityKey,
+  serializeProductIntegrityPayload,
+} from "@/lib/crypto/product-integrity";
+import { ambilSesi } from "@/lib/dal";
+import { gambarUntukKategori, verifikasiIntegritasProduk } from "@/lib/data";
+import { hapusItemMilik } from "@/lib/layanan/item";
+import { cakupanItem } from "@/lib/otorisasi";
+import { prisma } from "@/lib/prisma";
+import { skemaIdApi, skemaPatchProdukApi } from "@/lib/skema";
 
 type Context = {
   params: Promise<{ id: string }>;
@@ -57,19 +56,19 @@ export async function GET(
     verifikasiIntegritasProduk(product);
 
     const data = {
-  id: product.id,
-  name: product.name,
-  category: product.category,
-  description: product.description,
-  features: product.features,
-  active: product.active,
-  image: product.image,
-  imageAlt: product.imageAlt,
-  createdAt: product.createdAt,
-  updatedAt: product.updatedAt,
-};
+      id: product.id,
+      name: product.name,
+      category: product.category,
+      description: product.description,
+      features: product.features,
+      active: product.active,
+      image: product.image,
+      imageAlt: product.imageAlt,
+      createdAt: product.createdAt,
+      updatedAt: product.updatedAt,
+    };
 
-return Response.json({ data });
+    return Response.json({ data });
   } catch (error) {
     console.error("GET detail produk gagal:", error);
     return problem(
@@ -86,6 +85,16 @@ export async function PATCH(
   { params }: Context,
 ) {
   const instance = new URL(request.url).pathname;
+
+  const pengguna = await ambilSesi();
+  if (!pengguna) {
+    return problem(
+      401,
+      "Unauthorized",
+      "Autentikasi diperlukan untuk mengubah produk.",
+      instance,
+    );
+  }
 
   const hasilId = await bacaId(params);
 
@@ -104,8 +113,11 @@ export async function PATCH(
   }
 
   try {
-    const existing = await prisma.product.findUnique({
-      where: { id: hasilId.data.id },
+    const existing = await prisma.product.findFirst({
+      where: {
+        id: hasilId.data.id,
+        ...cakupanItem(pengguna),
+      },
     });
 
     if (!existing) {
@@ -136,7 +148,7 @@ export async function PATCH(
     );
 
     const product = await prisma.product.update({
-      where: { id: hasilId.data.id },
+      where: { id: existing.id },
       data: { ...updatedPayload, integrityTag },
       select: {
         id: true,
@@ -183,6 +195,16 @@ export async function DELETE(
 ) {
   const instance = new URL(request.url).pathname;
 
+  const pengguna = await ambilSesi();
+  if (!pengguna) {
+    return problem(
+      401,
+      "Unauthorized",
+      "Autentikasi diperlukan untuk menghapus produk.",
+      instance,
+    );
+  }
+
   const hasilId = await bacaId(params);
 
   if (!hasilId.success) {
@@ -190,18 +212,20 @@ export async function DELETE(
   }
 
   try {
-    const existing = await prisma.product.findUnique({
-      where: { id: hasilId.data.id },
-      include: { _count: { select: { reviews: true } } },
-    });
+    const terhapus = await hapusItemMilik(pengguna, hasilId.data.id);
 
-    if (!existing) {
-      return problem(404, "Not Found", "Produk tidak ditemukan.", instance);
+    if (!terhapus) {
+      return problem(404, "Not Found", "Item tidak ditemukan.", instance);
     }
 
-    verifikasiIntegritasProduk(existing);
+    revalidateTag("produk", "max");
 
-    if (existing._count.reviews > 0) {
+    return new Response(null, { status: 204 });
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2003"
+    ) {
       return problem(
         409,
         "Conflict",
@@ -210,16 +234,8 @@ export async function DELETE(
       );
     }
 
-    await prisma.product.delete({
-      where: { id: hasilId.data.id },
-    });
-
-    revalidateTag("produk", "max");
-
-    return new Response(null, { status: 204 });
-  } catch (error) {
     if (rekamanTidakAda(error)) {
-      return problem(404, "Not Found", "Produk tidak ditemukan.", instance);
+      return problem(404, "Not Found", "Item tidak ditemukan.", instance);
     }
 
     console.error("DELETE produk gagal:", error);

@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import FormProduk from "@/components/FormProduk";
-import { keluar } from "@/app/masuk/actions";
+import { keluar } from "@/app/(auth)/actions";
 import { bacaSesi } from "@/lib/sesi";
 
 export const metadata: Metadata = {

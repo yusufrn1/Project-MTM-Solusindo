@@ -1,8 +1,11 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { getSessionCookie } from "better-auth/cookies";
 
 export function proxy(request: NextRequest) {
-  if (!request.cookies.has("sesi")) {
+  const cookieSesi = getSessionCookie(request);
+
+  if (!cookieSesi) {
     return NextResponse.redirect(new URL("/masuk", request.url));
   }
 
@@ -10,5 +13,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/katalog/tambah"],
+  matcher: ["/dasbor/:path*", "/admin/:path*"],
 };

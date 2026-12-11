@@ -13,18 +13,22 @@ datasource db {
 }
 
 model Product {
-  id          Int      @id @default(autoincrement())
-  name        String   @unique
-  category    String
-  description String
-  features    String[] @default([])
-  active      Boolean  @default(true)
-  image       String?
-  imageAlt    String?
+  id           Int      @id @default(autoincrement())
+  name         String   @unique
+  category     String
+  description  String
+  features     String[] @default([])
+  active       Boolean  @default(true)
+  image        String?
+  imageAlt     String?
   integrityTag String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  reviews     Review[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  pemilikId    String?
+  pemilik      User?    @relation(fields: [pemilikId], references: [id], onDelete: Cascade)
+  reviews      Review[]
+
+  @@index([pemilikId])
 }
 
 model Review {
@@ -37,4 +41,69 @@ model Review {
   product   Product  @relation(fields: [productId], references: [id], onDelete: Restrict)
 
   @@unique([productId, name])
+}
+
+model User {
+  id            String    @id
+  name          String
+  email         String
+  emailVerified Boolean   @default(false)
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  role          String?   @default("PENGGUNA")
+  sessions      Session[]
+  accounts      Account[]
+  products      Product[]
+
+  @@unique([email])
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([token])
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
 }

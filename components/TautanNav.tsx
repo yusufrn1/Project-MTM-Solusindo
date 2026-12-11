@@ -6,9 +6,11 @@ import { usePathname } from "next/navigation";
 const tautan = [
   { href: "/", label: "Beranda" },
   { href: "/katalog", label: "Katalog" },
+  { href: "/dasbor", label: "Dasbor" },
   { href: "/tentang", label: "Tentang" },
   { href: "/kontak", label: "Kontak" },
-  { href: "/masuk", label: "Login Pengelola" },
+  { href: "/masuk", label: "Masuk" },
+  { href: "/daftar", label: "Daftar" },
 ];
 
 export default function TautanNav() {
