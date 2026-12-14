@@ -101,6 +101,7 @@ Target pengguna:
 - Tailwind CSS
 - PostgreSQL
 - Prisma ORM 7
+- Better Auth (`1.7.30`)
 - Zod
 - Vitest
 - ESLint

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import TautanNav from "./TautanNav";
+import TombolKeluar from "./TombolKeluar";
 
 export default function Navbar() {
   return (
@@ -13,10 +14,11 @@ export default function Navbar() {
           MTM SOLUSINDO
         </Link>
 
-        <div className="text-sm font-medium">
+        <div className="flex flex-wrap items-center gap-4 text-sm font-medium">
           <Suspense fallback={<div className="h-5 w-48" aria-hidden="true" />}>
             <TautanNav />
           </Suspense>
+          <TombolKeluar />
         </div>
       </nav>
     </header>
