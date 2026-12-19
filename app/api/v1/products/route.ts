@@ -1,5 +1,6 @@
 import { revalidateTag } from "next/cache";
 import { Prisma } from "@/generated/prisma/client";
+import { cariItem } from "@/lib/dal/item";
 import { prisma } from "@/lib/prisma";
 import {
   skemaProdukApi,
@@ -21,6 +22,22 @@ import { z } from "zod";
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const instance = url.pathname;
+
+  const qRaw = url.searchParams.get("q");
+  if (qRaw !== null) {
+    const skemaQ = z.string().trim().max(50);
+    const hasilQ = skemaQ.safeParse(qRaw);
+    if (!hasilQ.success) {
+      return problem(
+        400,
+        "Bad Request",
+        "Parameter pencarian q maksimal 50 karakter.",
+        instance,
+      );
+    }
+    const hasil = await cariItem(hasilQ.data);
+    return Response.json(hasil);
+  }
 
   const query = skemaQueryProdukApi.safeParse({
     halaman: url.searchParams.get("halaman") ?? undefined,

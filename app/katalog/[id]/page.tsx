@@ -81,7 +81,8 @@ async function DetailProduk({
             Kode produk: {product.kode}
           </p>
 
-          <p className="mt-6 leading-7 text-slate-600">
+          {/* AMAN: React meng-escape teks; baris baru diatur oleh CSS */}
+          <p className="mt-6 whitespace-pre-line leading-7 text-slate-600">
             {product.description}
           </p>
 

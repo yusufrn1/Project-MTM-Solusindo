@@ -1,0 +1,6 @@
+{"waktu":"2026-12-15T09:11:08.073Z","jenis":"login_gagal","email":"b***@contoh.test","rute":"/sign-in/email"}
+{"waktu":"2026-12-15T09:11:08.234Z","jenis":"login_gagal","email":"b***@contoh.test","rute":"/sign-in/email"}
+{"waktu":"2026-12-15T09:11:08.354Z","jenis":"login_gagal","email":"b***@contoh.test","rute":"/sign-in/email"}
+{"waktu":"2026-12-15T09:11:08.470Z","jenis":"login_gagal","email":"b***@contoh.test","rute":"/sign-in/email"}
+{"waktu":"2026-12-15T09:11:08.593Z","jenis":"login_gagal","email":"b***@contoh.test","rute":"/sign-in/email"}
+{"waktu":"2026-12-15T09:11:09.707Z","jenis":"akses_ditolak","userId":"iEK3VGMSfBFGKcTdg0u0u3YovI2KJlCL","itemId":7,"rute":"PATCH /api/v1/products/[id]"}

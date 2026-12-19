@@ -13,6 +13,7 @@ import {
 import { ambilSesi } from "@/lib/dal";
 import { gambarUntukKategori, verifikasiIntegritasProduk } from "@/lib/data";
 import { hapusItemMilik } from "@/lib/layanan/item";
+import { catatKejadian } from "@/lib/log-keamanan";
 import { cakupanItem } from "@/lib/otorisasi";
 import { prisma } from "@/lib/prisma";
 import { skemaIdApi, skemaPatchProdukApi } from "@/lib/skema";
@@ -113,14 +114,18 @@ export async function PATCH(
   }
 
   try {
-    const existing = await prisma.product.findFirst({
+    const existing = await prisma.product.findUnique({
       where: {
         id: hasilId.data.id,
-        ...cakupanItem(pengguna),
       },
     });
 
     if (!existing) {
+      catatKejadian("akses_ditolak", {
+        userId: pengguna.id,
+        itemId: hasilId.data.id,
+        rute: "PATCH /api/v1/products/[id]",
+      });
       return problem(404, "Not Found", "Produk tidak ditemukan.", instance);
     }
 
@@ -147,26 +152,35 @@ export async function PATCH(
       getProductIntegrityKey(),
     );
 
-    const product = await prisma.product.update({
-      where: { id: existing.id },
-      data: { ...updatedPayload, integrityTag },
-      select: {
-        id: true,
-        name: true,
-        category: true,
-        description: true,
-        features: true,
-        active: true,
-        image: true,
-        imageAlt: true,
-        createdAt: true,
-        updatedAt: true,
+    // ADMIN boleh semua item; peran lain hanya item miliknya
+    const cakupan = cakupanItem(pengguna);
+    const { count } = await prisma.product.updateMany({
+      where: {
+        id: hasilId.data.id,
+        ...cakupan,
       },
+      data: { ...updatedPayload, integrityTag },
     });
+
+    if (count === 0) {
+      catatKejadian("akses_ditolak", {
+        userId: pengguna.id,
+        itemId: hasilId.data.id,
+        rute: "PATCH /api/v1/products/[id]",
+      });
+      return problem(404, "Not Found", "Produk tidak ditemukan.", instance);
+    }
 
     revalidateTag("produk", "max");
 
-    return Response.json({ data: product });
+    return Response.json({
+      data: {
+        id: existing.id,
+        ...updatedPayload,
+        createdAt: existing.createdAt,
+        updatedAt: new Date(),
+      },
+    });
   } catch (error) {
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -215,6 +229,11 @@ export async function DELETE(
     const terhapus = await hapusItemMilik(pengguna, hasilId.data.id);
 
     if (!terhapus) {
+      catatKejadian("akses_ditolak", {
+        userId: pengguna.id,
+        itemId: hasilId.data.id,
+        rute: "DELETE /api/v1/products/[id]",
+      });
       return problem(404, "Not Found", "Item tidak ditemukan.", instance);
     }
 
