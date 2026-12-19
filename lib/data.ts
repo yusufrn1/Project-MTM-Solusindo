@@ -17,6 +17,7 @@ export type Produk = {
   aktif: boolean;
   image: string;
   imageAlt: string;
+  pemilikId?: string | null;
   reviews?: UlasanProduk[];
 };
 
@@ -91,6 +92,7 @@ function mapProduk(product: {
   active: boolean;
   image: string | null;
   imageAlt: string | null;
+  pemilikId?: string | null;
   reviews?: UlasanProduk[];
   integrityTag: string | null;
 
@@ -109,6 +111,7 @@ function mapProduk(product: {
     aktif: product.active,
     image: product.image ?? visual.image,
     imageAlt: product.imageAlt ?? visual.imageAlt,
+    pemilikId: product.pemilikId ?? null,
     ...(product.reviews ? { reviews: product.reviews } : {}),
   };
 }

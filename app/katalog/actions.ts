@@ -1,18 +1,20 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { Prisma } from "@/generated/prisma/client";
 import { z } from "zod";
+import { ambilSesi } from "@/lib/dal";
 import { gambarUntukKategori } from "@/lib/data";
 import {
   createProductSignature,
   getProductIntegrityKey,
   serializeProductIntegrityPayload,
 } from "@/lib/crypto/product-integrity";
+import { catatKejadian } from "@/lib/log-keamanan";
+import { boleh, cakupanItem } from "@/lib/otorisasi";
 import { prisma } from "@/lib/prisma";
 import { skemaProduk, type MasukanProduk } from "@/lib/skema";
-import { bacaSesi } from "@/lib/sesi";
 import type { StatusForm } from "@/lib/status-form";
 
 function nilaiForm(formData: FormData): Record<string, string> {
@@ -52,8 +54,17 @@ export async function simpanProduk(
   _sebelumnya: StatusForm,
   formData: FormData,
 ): Promise<StatusForm> {
-  if (!(await bacaSesi())) {
+  const pengguna = await ambilSesi();
+  if (!pengguna) {
     return { pesan: "Silakan masuk terlebih dahulu." };
+  }
+
+  if (!boleh(pengguna, "item:buat")) {
+    catatKejadian("akses_ditolak", {
+      userId: pengguna.id,
+      rute: "action:simpanProduk",
+    });
+    return { pesan: "Anda tidak memiliki izin untuk membuat produk." };
   }
 
   const nilai = nilaiForm(formData);
@@ -70,7 +81,10 @@ export async function simpanProduk(
   let productId: number;
   try {
     const product = await prisma.product.create({
-      data: dataProduk(hasil.data),
+      data: {
+        ...dataProduk(hasil.data),
+        pemilikId: pengguna.id,
+      },
     });
     productId = product.id;
   } catch (error) {
@@ -82,6 +96,8 @@ export async function simpanProduk(
   }
 
   revalidatePath("/katalog");
+  revalidatePath("/dasbor");
+  revalidateTag("produk", "max");
   redirect(`/katalog/${productId}`);
 }
 
@@ -90,7 +106,8 @@ export async function ubahProduk(
   _sebelumnya: StatusForm,
   formData: FormData,
 ): Promise<StatusForm> {
-  if (!(await bacaSesi())) {
+  const pengguna = await ambilSesi();
+  if (!pengguna) {
     return { pesan: "Silakan masuk terlebih dahulu." };
   }
 
@@ -105,7 +122,19 @@ export async function ubahProduk(
   }
 
   try {
-    await prisma.product.update({ where: { id }, data: dataProduk(hasil.data) });
+    const { count } = await prisma.product.updateMany({
+      where: { id, ...cakupanItem(pengguna) },
+      data: dataProduk(hasil.data),
+    });
+
+    if (count === 0) {
+      catatKejadian("akses_ditolak", {
+        userId: pengguna.id,
+        itemId: id,
+        rute: "action:ubahProduk",
+      });
+      return { pesan: "Produk tidak ditemukan atau sudah dihapus.", nilai };
+    }
   } catch (error) {
     if (galatDikenal(error)) {
       if (error.code === "P2002") {
@@ -121,11 +150,28 @@ export async function ubahProduk(
 
   revalidatePath("/katalog");
   revalidatePath(`/katalog/${id}`);
+  revalidatePath("/dasbor");
+  revalidateTag("produk", "max");
   return { pesan: "Perubahan produk disimpan." };
 }
 
 export async function hapusProduk(id: number) {
-  if (!(await bacaSesi())) redirect("/masuk");
+  const pengguna = await ambilSesi();
+  if (!pengguna) redirect("/masuk");
+
+  const milik = await prisma.product.findFirst({
+    where: { id, ...cakupanItem(pengguna) },
+    select: { id: true },
+  });
+
+  if (!milik) {
+    catatKejadian("akses_ditolak", {
+      userId: pengguna.id,
+      itemId: id,
+      rute: "action:hapusProduk",
+    });
+    redirect("/katalog");
+  }
 
   let tidakDitemukan = false;
   try {
@@ -143,5 +189,7 @@ export async function hapusProduk(id: number) {
 
   if (tidakDitemukan) redirect("/katalog");
   revalidatePath("/katalog");
+  revalidatePath("/dasbor");
+  revalidateTag("produk", "max");
   redirect("/katalog");
 }

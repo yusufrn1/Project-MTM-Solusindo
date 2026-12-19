@@ -5,29 +5,33 @@ vi.mock("server-only", () => ({}));
 
 vi.mock("next/cache", () => ({
   revalidatePath: vi.fn(),
+  revalidateTag: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({
   redirect: vi.fn(),
 }));
 
-vi.mock("@/lib/sesi", () => ({
-  bacaSesi: vi.fn(),
+vi.mock("@/lib/dal", () => ({
+  ambilSesi: vi.fn(),
+}));
+
+vi.mock("@/lib/log-keamanan", () => ({
+  catatKejadian: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     product: {
-      update: vi.fn(),
+      updateMany: vi.fn(),
     },
   },
 }));
 
-import { Prisma } from "@/generated/prisma/client";
 import { revalidatePath } from "next/cache";
-import { prisma } from "@/lib/prisma";
-import { bacaSesi } from "@/lib/sesi";
 import { ubahProduk } from "@/app/katalog/actions";
+import { ambilSesi } from "@/lib/dal";
+import { prisma } from "@/lib/prisma";
 
 describe("Server Action ubahProduk", () => {
   beforeEach(() => {
@@ -35,21 +39,15 @@ describe("Server Action ubahProduk", () => {
     vi.stubEnv("PRODUCT_INTEGRITY_KEY", generateProductIntegrityKey());
   });
 
-  it("menangani P2025 ketika produk tidak ditemukan", async () => {
-    vi.mocked(bacaSesi).mockResolvedValue({
+  it("menangani produk tidak ditemukan atau di luar cakupan pemilik", async () => {
+    vi.mocked(ambilSesi).mockResolvedValue({
+      id: "admin-test",
+      peran: "ADMIN",
+      name: "Admin Test",
       email: "admin@test.com",
-      kedaluwarsa: Date.now() + 60_000,
     });
 
-    vi.mocked(prisma.product.update).mockRejectedValue(
-      new Prisma.PrismaClientKnownRequestError(
-        "Record to update not found",
-        {
-          code: "P2025",
-          clientVersion: "7.10.1",
-        },
-      ),
-    );
+    vi.mocked(prisma.product.updateMany).mockResolvedValue({ count: 0 });
 
     const formData = new FormData();
     formData.set("name", "RFID Gateway");
@@ -63,7 +61,7 @@ describe("Server Action ubahProduk", () => {
     expect(hasil.pesan).toBe(
       "Produk tidak ditemukan atau sudah dihapus.",
     );
-    expect(prisma.product.update).toHaveBeenCalledOnce();
+    expect(prisma.product.updateMany).toHaveBeenCalledOnce();
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 });

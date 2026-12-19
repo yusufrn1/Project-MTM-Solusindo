@@ -6,8 +6,9 @@ import { Suspense } from "react";
 import { hapusProduk } from "@/app/katalog/actions";
 import { hapusUlasan } from "@/app/katalog/ulasan-actions";
 import FormUlasan from "@/components/FormUlasan";
-import { bacaSesi } from "@/lib/sesi";
+import { ambilSesi } from "@/lib/dal";
 import { cariProduk } from "@/lib/data";
+import { boleh } from "@/lib/otorisasi";
 
 type DetailProdukPageProps = {
   params: Promise<{ id: string }>;
@@ -44,7 +45,13 @@ async function DetailProduk({
   if (!product) {
     notFound();
   }
-  const sesi = await bacaSesi();
+  const pengguna = await ambilSesi();
+  const bolehKelolaProduk = Boolean(
+    pengguna &&
+      (boleh(pengguna, "item:kelola-semua") ||
+        product.pemilikId === pengguna.id),
+  );
+  const bolehKelolaUlasan = boleh(pengguna, "ulasan:kelola");
 
   return (
     <main className="mx-auto max-w-4xl px-6 py-16">
@@ -111,7 +118,7 @@ async function DetailProduk({
             Hubungi Kami →
           </Link>
 
-          {sesi && (
+          {bolehKelolaProduk && (
             <div className="mt-6 flex flex-wrap items-center gap-4 border-t border-slate-200 pt-5">
               <Link
                 href={`/katalog/${product.id}/ubah`}
@@ -147,7 +154,7 @@ async function DetailProduk({
                 <p className="mt-2 text-sm leading-6 text-slate-600">
                   {review.comment}
                 </p>
-                {sesi && (
+                {bolehKelolaUlasan && (
                   <>
                     <FormUlasan productId={product.id} review={review} />
                     <form

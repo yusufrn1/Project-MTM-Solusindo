@@ -46,8 +46,11 @@ export default async function KatalogPage() {
 
             <Suspense
               fallback={
-                <p className="mt-4 rounded-lg border border-slate-200 bg-slate-100 px-4 py-3 text-sm text-slate-600">
-                  Memuat suhu kampus…
+                <p
+                  role="status"
+                  className="mt-4 rounded-lg border border-slate-200 bg-slate-100 px-4 py-3 text-sm text-slate-600"
+                >
+                  Memuat kondisi suhu operasional perangkat…
                 </p>
               }
             >

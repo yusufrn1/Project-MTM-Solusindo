@@ -6,6 +6,9 @@ vi.mock("next/cache", () => ({
   cacheLife: vi.fn(),
   cacheTag: vi.fn(),
 }));
+vi.mock("@/lib/dal", () => ({
+  ambilSesi: vi.fn(),
+}));
 
 import { revalidateTag } from "next/cache";
 import { GET, POST } from "@/app/api/v1/products/route";
@@ -14,10 +17,18 @@ import {
   getProductIntegrityKey,
   serializeProductIntegrityPayload,
 } from "@/lib/crypto/product-integrity";
+import { ambilSesi } from "@/lib/dal";
 import { gambarUntukKategori } from "@/lib/data";
 import { prisma } from "@/lib/prisma";
 
 const BASE_URL = "http://localhost:3000/api/v1/products";
+
+const PENGGUNA_UJI = {
+  id: "user-uji-api-products",
+  peran: "PENGGUNA" as const,
+  name: "Pengguna API Uji",
+  email: "api-products@contoh.test",
+};
 
 async function seedSatuProdukSintetis() {
   const visual = gambarUntukKategori("People Counting");
@@ -40,19 +51,34 @@ async function seedSatuProdukSintetis() {
     data: {
       ...payload,
       integrityTag,
+      pemilikId: PENGGUNA_UJI.id,
     },
   });
 }
 
-describe("API /api/v1/products (daftar & buat)", () => {
+describe("API /api/v1/products (daftar, cari & buat)", () => {
   beforeEach(async () => {
     if (!process.env.DATABASE_URL?.includes("produk_test")) {
       throw new Error("Uji API wajib menggunakan basis data produk_test.");
     }
 
     vi.clearAllMocks();
+    vi.mocked(ambilSesi).mockResolvedValue(PENGGUNA_UJI);
+
     await prisma.review.deleteMany();
     await prisma.product.deleteMany();
+    await prisma.user.deleteMany({
+      where: { email: PENGGUNA_UJI.email },
+    });
+    await prisma.user.create({
+      data: {
+        id: PENGGUNA_UJI.id,
+        name: PENGGUNA_UJI.name,
+        email: PENGGUNA_UJI.email,
+        role: PENGGUNA_UJI.peran,
+      },
+    });
+
     await seedSatuProdukSintetis();
   });
 
@@ -75,6 +101,24 @@ describe("API /api/v1/products (daftar & buat)", () => {
     });
   });
 
+  it("GET dengan parameter q mencari produk aktif secara aman", async () => {
+    const res = await GET(new Request(`${BASE_URL}?q=Sensor`));
+    const body = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(body).toHaveLength(1);
+    expect(body[0].name).toBe("Sensor Penghitung Uji");
+  });
+
+  it("GET dengan parameter q melebihi 50 karakter mengembalikan 400 Problem Details", async () => {
+    const res = await GET(new Request(`${BASE_URL}?q=${"a".repeat(51)}`));
+    const body = await res.json();
+
+    expect(res.status).toBe(400);
+    expect(res.headers.get("content-type")).toContain("application/problem+json");
+    expect(body.status).toBe(400);
+  });
+
   it("GET dengan parameter kueri tidak valid mengembalikan 400 Problem Details", async () => {
     const res = await GET(new Request(`${BASE_URL}?batas=500`));
     const body = await res.json();
@@ -84,7 +128,33 @@ describe("API /api/v1/products (daftar & buat)", () => {
     expect(body.status).toBe(400);
   });
 
-  it("POST valid mengembalikan 201, header Location sesuai pola, dan memanggil revalidateTag", async () => {
+  it("POST tanpa sesi mengembalikan 401 Problem Details tanpa membuat data", async () => {
+    vi.mocked(ambilSesi).mockResolvedValue(null);
+
+    const res = await POST(
+      new Request(BASE_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: "RFID Reader Tanpa Sesi",
+          category: "RFID Solutions",
+          description: "Perangkat RFID sintetis yang seharusnya ditolak tanpa sesi.",
+          features: ["Jangkauan luas"],
+          active: true,
+        }),
+      }),
+    );
+
+    const body = await res.json();
+
+    expect(res.status).toBe(401);
+    expect(res.headers.get("content-type")).toContain("application/problem+json");
+    expect(body.status).toBe(401);
+    expect(revalidateTag).not.toHaveBeenCalled();
+    expect(await prisma.product.count()).toBe(1);
+  });
+
+  it("POST valid dengan sesi mengembalikan 201, Location header, pemilikId dari sesi, dan revalidateTag", async () => {
     const res = await POST(
       new Request(BASE_URL, {
         method: "POST",
@@ -105,6 +175,12 @@ describe("API /api/v1/products (daftar & buat)", () => {
     expect(body.data.id).toBeTypeOf("number");
     expect(res.headers.get("location")).toBe(`/api/v1/products/${body.data.id}`);
     expect(revalidateTag).toHaveBeenCalledWith("produk", "max");
+
+    const tersimpan = await prisma.product.findUnique({
+      where: { id: body.data.id },
+      select: { pemilikId: true },
+    });
+    expect(tersimpan?.pemilikId).toBe(PENGGUNA_UJI.id);
   });
 
   it.each([

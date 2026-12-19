@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { ubahProduk } from "@/app/katalog/actions";
 import FormProduk from "@/components/FormProduk";
+import { sesiWajib } from "@/lib/dal";
 import { cariProduk } from "@/lib/data";
-import { bacaSesi } from "@/lib/sesi";
+import { boleh } from "@/lib/otorisasi";
 
 export const metadata: Metadata = {
   title: "Ubah Produk | MTM Solusindo",
@@ -32,12 +33,16 @@ export default function UbahProdukPage({ params }: UbahProdukPageProps) {
 
 async function KontenUbahProduk({ params }: UbahProdukPageProps) {
   await connection();
-  if (!(await bacaSesi())) redirect("/masuk");
+  const pengguna = await sesiWajib();
 
   const { id: rawId } = await params;
   if (!/^[1-9]\d*$/.test(rawId)) notFound();
   const product = await cariProduk(Number(rawId));
   if (!product) notFound();
+
+  const bolehKelola =
+    boleh(pengguna, "item:kelola-semua") || product.pemilikId === pengguna.id;
+  if (!bolehKelola) notFound();
 
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-12">

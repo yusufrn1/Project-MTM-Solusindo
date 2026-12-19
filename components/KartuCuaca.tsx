@@ -28,18 +28,26 @@ export default async function KartuCuaca() {
         role="status"
         className="mt-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900"
       >
-        Data suhu kampus belum tersedia. Katalog tetap dapat digunakan.
+        Informasi kondisi suhu operasional dari Open-Meteo sedang tidak tersedia.
+        Katalog produk tetap dapat digunakan secara normal.
       </p>
     );
   }
 
   const jam = formatJamWib(cuaca.waktu);
+  const rekomendasi =
+    cuaca.suhuC > 32
+      ? "Suhu tinggi — pertimbangkan perangkat kelas industrial tahan panas (RFID Solutions / Data Collection)."
+      : "Suhu normal — sesuai untuk perangkat operasional indoor (People Counting, POS Systems, Barcode Scanners).";
 
   return (
-    <p className="mt-4 rounded-lg border border-blue-200 bg-blue-50/70 px-4 py-3 text-sm text-slate-700">
-      Suhu di sekitar kampus:{" "}
-      <span className="font-semibold text-slate-900">{cuaca.suhuC} °C</span>{" "}
-      (data pukul {jam} WIB, sumber Open-Meteo)
-    </p>
+    <div className="mt-4 rounded-lg border border-blue-200 bg-blue-50/70 px-4 py-3 text-sm text-slate-700">
+      <p>
+        Kondisi lingkungan operasional (Jakarta):{" "}
+        <span className="font-semibold text-slate-900">{cuaca.suhuC} °C</span>{" "}
+        (pukul {jam} WIB, sumber Open-Meteo)
+      </p>
+      <p className="mt-1 text-xs text-slate-600">{rekomendasi}</p>
+    </div>
   );
 }

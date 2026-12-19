@@ -4,8 +4,10 @@ import { Prisma } from "@/generated/prisma/client";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { ambilSesi } from "@/lib/dal";
+import { catatKejadian } from "@/lib/log-keamanan";
+import { boleh } from "@/lib/otorisasi";
 import { prisma } from "@/lib/prisma";
-import { bacaSesi } from "@/lib/sesi";
 import { skemaUlasan } from "@/lib/skema";
 import type { StatusForm } from "@/lib/status-form";
 
@@ -66,8 +68,18 @@ export async function ubahUlasan(
   _sebelumnya: StatusForm,
   formData: FormData,
 ): Promise<StatusForm> {
-  if (!(await bacaSesi())) {
+  const pengguna = await ambilSesi();
+  if (!pengguna) {
     return { pesan: "Silakan masuk terlebih dahulu." };
+  }
+
+  if (!boleh(pengguna, "ulasan:kelola")) {
+    catatKejadian("akses_ditolak", {
+      userId: pengguna.id,
+      itemId: productId,
+      rute: "action:ubahUlasan",
+    });
+    return { pesan: "Anda tidak memiliki izin untuk mengubah ulasan." };
   }
 
   if (
@@ -117,7 +129,17 @@ export async function ubahUlasan(
 }
 
 export async function hapusUlasan(reviewId: number, productId: number) {
-  if (!(await bacaSesi())) redirect("/masuk");
+  const pengguna = await ambilSesi();
+  if (!pengguna) redirect("/masuk");
+
+  if (!boleh(pengguna, "ulasan:kelola")) {
+    catatKejadian("akses_ditolak", {
+      userId: pengguna.id,
+      itemId: productId,
+      rute: "action:hapusUlasan",
+    });
+    redirect(`/katalog/${productId}`);
+  }
 
   await prisma.review.deleteMany({ where: { id: reviewId, productId } });
   revalidatePath(`/katalog/${productId}`);

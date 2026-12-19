@@ -1,20 +1,48 @@
 openapi: 3.1.0
 info:
-  title: MTM Solusindo Products API
+  title: MTM Solusindo Products & Access API
   version: 0.3.0
-  description: REST API katalog produk MTM Solusindo. Semua galat memakai Problem Details RFC 9457.
+  description: >
+    RESTful API katalog produk, ulasan, kondisi lingkungan operasional
+    (Open-Meteo), dan manajemen pengguna MTM Solusindo (Milestone 3 / v0.3).
+    Seluruh respons kesalahan memakai format Problem Details sesuai RFC 9457
+    (`application/problem+json`). Endpoint mutasi dan administrasi dilindungi
+    autentikasi sesi Better Auth, otorisasi berbasis peran (`PENGGUNA`, `ADMIN`),
+    serta kontrol kepemilikan objek di sisi server.
   license:
     name: MIT
     identifier: MIT
 servers:
   - url: http://localhost:3000/api/v1
+    description: Server pengembangan lokal
+tags:
+  - name: Products
+    description: Pengelolaan dan pencarian katalog produk teknologi
+  - name: Reviews
+    description: Daftar ulasan produk
+  - name: External
+    description: Integrasi layanan eksternal Open-Meteo untuk konteks operasional perangkat
+  - name: Users
+    description: Administrasi daftar akun pengguna (khusus peran ADMIN)
 security: []
 paths:
   /products:
     get:
-      summary: Daftar produk dengan paginasi dan filter
+      tags:
+        - Products
+      summary: Daftar produk dengan paginasi, filter, atau pencarian
+      description: >
+        Mengembalikan halaman produk dengan metadata paginasi. Jika parameter
+        query `q` disertakan, mengembalikan daftar ringkas produk aktif yang
+        namanya cocok (maksimal 50 hasil, query terparameter).
       operationId: daftarProduk
       parameters:
+        - name: q
+          in: query
+          description: Kata kunci pencarian nama produk aktif (maksimal 50 karakter)
+          schema:
+            type: string
+            maxLength: 50
         - name: halaman
           in: query
           schema:
@@ -38,16 +66,28 @@ paths:
             type: boolean
       responses:
         "200":
-          description: Satu halaman produk
+          description: Satu halaman produk atau hasil pencarian berdasarkan parameter `q`
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/HalamanProduk"
+                oneOf:
+                  - $ref: "#/components/schemas/HalamanProduk"
+                  - type: array
+                    items:
+                      $ref: "#/components/schemas/RingkasanCariProduk"
         "400":
           $ref: "#/components/responses/Problem"
     post:
+      tags:
+        - Products
       summary: Membuat produk baru
+      description: >
+        Membuat produk baru dan menautkan `pemilikId` secara otomatis dari sesi
+        server Better Auth. Memerlukan sesi aktif dengan peran `PENGGUNA` atau
+        `ADMIN`.
       operationId: buatProduk
+      security:
+        - sessionCookie: []
       requestBody:
         required: true
         content:
@@ -68,9 +108,13 @@ paths:
                 $ref: "#/components/schemas/EnvelopeProduk"
         "400":
           $ref: "#/components/responses/Problem"
-        "422":
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
           $ref: "#/components/responses/Problem"
         "409":
+          $ref: "#/components/responses/Problem"
+        "422":
           $ref: "#/components/responses/Problem"
         "500":
           $ref: "#/components/responses/Problem"
@@ -78,7 +122,10 @@ paths:
     parameters:
       - $ref: "#/components/parameters/IdProduk"
     get:
+      tags:
+        - Products
       summary: Detail satu produk
+      description: Mengembalikan detail satu produk setelah verifikasi integritas HMAC-SHA-256.
       operationId: ambilProduk
       responses:
         "200":
@@ -94,8 +141,17 @@ paths:
         "500":
           $ref: "#/components/responses/Problem"
     patch:
+      tags:
+        - Products
       summary: Memperbarui sebagian data produk
+      description: >
+        Memperbarui sebagian field produk. Memerlukan sesi aktif; peran
+        `PENGGUNA` hanya dapat mengubah produk miliknya sendiri (mengembalikan
+        `404` untuk produk milik pengguna lain guna mencegah enumerasi IDOR),
+        sedangkan `ADMIN` dapat mengubah seluruh produk.
       operationId: ubahProduk
+      security:
+        - sessionCookie: []
       requestBody:
         required: true
         content:
@@ -111,21 +167,33 @@ paths:
                 $ref: "#/components/schemas/EnvelopeProduk"
         "400":
           $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
         "404":
           $ref: "#/components/responses/Problem"
-        "422":
-          $ref: "#/components/responses/Problem"
         "409":
+          $ref: "#/components/responses/Problem"
+        "422":
           $ref: "#/components/responses/Problem"
         "500":
           $ref: "#/components/responses/Problem"
     delete:
+      tags:
+        - Products
       summary: Menghapus produk tanpa ulasan
+      description: >
+        Menghapus produk yang belum memiliki ulasan. Memerlukan sesi aktif;
+        kontrol kepemilikan diterapkan di sisi server (`PENGGUNA` hanya dapat
+        menghapus miliknya sendiri, `ADMIN` dapat menghapus semua produk).
       operationId: hapusProduk
+      security:
+        - sessionCookie: []
       responses:
         "204":
           description: Produk berhasil dihapus tanpa isi respons
         "400":
+          $ref: "#/components/responses/Problem"
+        "401":
           $ref: "#/components/responses/Problem"
         "404":
           $ref: "#/components/responses/Problem"
@@ -137,6 +205,8 @@ paths:
     parameters:
       - $ref: "#/components/parameters/IdProduk"
     get:
+      tags:
+        - Reviews
       summary: Daftar ulasan sebuah produk
       operationId: daftarUlasanProduk
       responses:
@@ -152,9 +222,40 @@ paths:
           $ref: "#/components/responses/Problem"
         "500":
           $ref: "#/components/responses/Problem"
+  /pengguna:
+    get:
+      tags:
+        - Users
+      summary: Daftar akun pengguna terdaftar (khusus ADMIN)
+      description: >
+        Mengembalikan DTO minimal daftar pengguna (`id`, `name`, `email`,
+        `role`) tanpa data sensitif. Hanya dapat diakses oleh sesi dengan peran
+        `ADMIN`.
+      operationId: daftarPengguna
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: Daftar pengguna berhasil diambil
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DaftarPengguna"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "500":
+          $ref: "#/components/responses/Problem"
   /cuaca:
     get:
-      summary: Informasi suhu terkini di sekitar kampus
+      tags:
+        - External
+      summary: Kondisi suhu lingkungan operasional (Open-Meteo)
+      description: >
+        Mengambil data suhu terkini wilayah Jakarta dari layanan eksternal
+        Open-Meteo untuk membantu konteks lingkungan operasional perangkat pada
+        katalog produk.
       operationId: ambilCuaca
       responses:
         "200":
@@ -172,6 +273,12 @@ paths:
         "503":
           $ref: "#/components/responses/Problem"
 components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: better-auth.session_token
+      description: Cookie sesi HttpOnly yang diterbitkan oleh Better Auth melalui `/api/auth/sign-in/email`.
   parameters:
     IdProduk:
       name: id
@@ -279,6 +386,22 @@ components:
         updatedAt:
           type: string
           format: date-time
+    RingkasanCariProduk:
+      type: object
+      required:
+        - id
+        - name
+        - category
+        - active
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        category:
+          $ref: "#/components/schemas/KategoriProduk"
+        active:
+          type: boolean
     EnvelopeProduk:
       type: object
       required:
@@ -351,6 +474,38 @@ components:
           properties:
             total:
               type: integer
+    PenggunaPublik:
+      type: object
+      required:
+        - id
+        - name
+        - email
+        - role
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        role:
+          type:
+            - string
+            - "null"
+          enum:
+            - PENGGUNA
+            - ADMIN
+            - null
+    DaftarPengguna:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/PenggunaPublik"
     Cuaca:
       type: object
       required:

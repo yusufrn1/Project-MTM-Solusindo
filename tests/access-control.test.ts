@@ -9,6 +9,7 @@ vi.mock("server-only", () => ({}));
 
 vi.mock("next/cache", () => ({
   revalidatePath: vi.fn(),
+  revalidateTag: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -17,8 +18,12 @@ vi.mock("next/navigation", () => ({
   }),
 }));
 
-vi.mock("@/lib/sesi", () => ({
-  bacaSesi: vi.fn(),
+vi.mock("@/lib/dal", () => ({
+  ambilSesi: vi.fn(),
+}));
+
+vi.mock("@/lib/log-keamanan", () => ({
+  catatKejadian: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({
@@ -26,6 +31,7 @@ vi.mock("@/lib/prisma", () => ({
     product: {
       create: vi.fn(),
       update: vi.fn(),
+      updateMany: vi.fn(),
       delete: vi.fn(),
       findMany: vi.fn(),
       findFirst: vi.fn(),
@@ -46,9 +52,9 @@ import {
   simpanUlasan,
   ubahUlasan,
 } from "@/app/katalog/ulasan-actions";
-import { prisma } from "@/lib/prisma";
-import { bacaSesi } from "@/lib/sesi";
+import { ambilSesi } from "@/lib/dal";
 import { cariProduk, daftarProduk } from "@/lib/data";
+import { prisma } from "@/lib/prisma";
 
 const productIntegrityKey = generateProductIntegrityKey();
 const productIntegrityTag = createProductSignature(
@@ -94,18 +100,29 @@ function formUlasan() {
   return buatForm(ulasanUji);
 }
 
-function sesiPengelola() {
-  vi.mocked(bacaSesi).mockResolvedValue({
+function sesiAdmin() {
+  vi.mocked(ambilSesi).mockResolvedValue({
+    id: "admin-uji",
+    peran: "ADMIN",
+    name: "Admin Uji",
     email: "admin@uji.invalid",
-    kedaluwarsa: Date.now() + 60_000,
   });
 }
 
-describe("kontrol akses Produk dan Ulasan", () => {
+function sesiPengguna(id = "pengguna-b") {
+  vi.mocked(ambilSesi).mockResolvedValue({
+    id,
+    peran: "PENGGUNA",
+    name: "Pengguna Uji",
+    email: `${id}@uji.invalid`,
+  });
+}
+
+describe("kontrol akses Produk dan Ulasan (Better Auth + RBAC + IDOR)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.stubEnv("PRODUCT_INTEGRITY_KEY", productIntegrityKey);
-    vi.mocked(bacaSesi).mockResolvedValue(null);
+    vi.mocked(ambilSesi).mockResolvedValue(null);
   });
 
   describe("akses yang diizinkan", () => {
@@ -149,19 +166,23 @@ describe("kontrol akses Produk dan Ulasan", () => {
       expect(prisma.review.create).toHaveBeenCalledOnce();
     });
 
-    it("3. pengelola membuat produk", async () => {
-      sesiPengelola();
+    it("3. pengguna terautentikasi membuat produk dengan pemilikId dari sesi", async () => {
+      sesiAdmin();
       vi.mocked(prisma.product.create).mockResolvedValue({ id: 7 } as never);
 
       await expect(simpanProduk({}, formProduk())).rejects.toThrow(
         "NEXT_REDIRECT:/katalog/7",
       );
-      expect(prisma.product.create).toHaveBeenCalledOnce();
+      expect(prisma.product.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ pemilikId: "admin-uji" }),
+        }),
+      );
     });
 
-    it("4. pengelola memperbarui produk dan ulasan", async () => {
-      sesiPengelola();
-      vi.mocked(prisma.product.update).mockResolvedValue({ id: 7 } as never);
+    it("4. ADMIN memperbarui produk dan ulasan", async () => {
+      sesiAdmin();
+      vi.mocked(prisma.product.updateMany).mockResolvedValue({ count: 1 });
       vi.mocked(prisma.review.updateMany).mockResolvedValue({ count: 1 });
 
       const hasilProduk = await ubahProduk(7, {}, formProduk());
@@ -169,12 +190,13 @@ describe("kontrol akses Produk dan Ulasan", () => {
 
       expect(hasilProduk.pesan).toBe("Perubahan produk disimpan.");
       expect(hasilUlasan.pesan).toBe("Perubahan ulasan disimpan.");
-      expect(prisma.product.update).toHaveBeenCalledOnce();
+      expect(prisma.product.updateMany).toHaveBeenCalledOnce();
       expect(prisma.review.updateMany).toHaveBeenCalledOnce();
     });
 
-    it("5. pengelola menghapus produk dan ulasan", async () => {
-      sesiPengelola();
+    it("5. ADMIN menghapus produk dan ulasan", async () => {
+      sesiAdmin();
+      vi.mocked(prisma.product.findFirst).mockResolvedValue({ id: 7 } as never);
       vi.mocked(prisma.$transaction).mockResolvedValue([] as never);
       vi.mocked(prisma.review.deleteMany).mockResolvedValue({ count: 1 });
 
@@ -187,7 +209,7 @@ describe("kontrol akses Produk dan Ulasan", () => {
     });
   });
 
-  describe("akses yang harus ditolak", () => {
+  describe("akses yang harus ditolak (tanpa sesi, peran salah, & IDOR)", () => {
     it("1. publik tidak dapat membuat produk", async () => {
       const hasil = await simpanProduk({}, formProduk());
 
@@ -199,7 +221,7 @@ describe("kontrol akses Produk dan Ulasan", () => {
       const hasil = await ubahProduk(7, {}, formProduk());
 
       expect(hasil.pesan).toBe("Silakan masuk terlebih dahulu.");
-      expect(prisma.product.update).not.toHaveBeenCalled();
+      expect(prisma.product.updateMany).not.toHaveBeenCalled();
     });
 
     it("3. publik tidak dapat menghapus produk", async () => {
@@ -218,6 +240,38 @@ describe("kontrol akses Produk dan Ulasan", () => {
     it("5. publik tidak dapat menghapus ulasan", async () => {
       await expect(hapusUlasan(12, 7)).rejects.toThrow("NEXT_REDIRECT:/masuk");
 
+      expect(prisma.review.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it("6. PENGGUNA tidak dapat mengubah atau menghapus produk milik pengguna lain (IDOR)", async () => {
+      sesiPengguna("pengguna-b");
+      vi.mocked(prisma.product.updateMany).mockResolvedValue({ count: 0 });
+      vi.mocked(prisma.product.findFirst).mockResolvedValue(null);
+
+      const hasilUbah = await ubahProduk(7, {}, formProduk());
+      expect(hasilUbah.pesan).toBe("Produk tidak ditemukan atau sudah dihapus.");
+      expect(prisma.product.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 7, pemilikId: "pengguna-b" },
+        }),
+      );
+
+      await expect(hapusProduk(7)).rejects.toThrow("NEXT_REDIRECT:/katalog");
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    it("7. PENGGUNA tanpa peran ADMIN tidak dapat mengubah atau menghapus ulasan", async () => {
+      sesiPengguna("pengguna-b");
+
+      const hasilUbah = await ubahUlasan(12, 7, {}, formUlasan());
+      expect(hasilUbah.pesan).toBe(
+        "Anda tidak memiliki izin untuk mengubah ulasan.",
+      );
+      expect(prisma.review.updateMany).not.toHaveBeenCalled();
+
+      await expect(hapusUlasan(12, 7)).rejects.toThrow(
+        "NEXT_REDIRECT:/katalog/7",
+      );
       expect(prisma.review.deleteMany).not.toHaveBeenCalled();
     });
   });

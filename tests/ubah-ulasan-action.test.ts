@@ -10,8 +10,12 @@ vi.mock("next/navigation", () => ({
   redirect: vi.fn(),
 }));
 
-vi.mock("@/lib/sesi", () => ({
-  bacaSesi: vi.fn(),
+vi.mock("@/lib/dal", () => ({
+  ambilSesi: vi.fn(),
+}));
+
+vi.mock("@/lib/log-keamanan", () => ({
+  catatKejadian: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({
@@ -24,9 +28,9 @@ vi.mock("@/lib/prisma", () => ({
 }));
 
 import { revalidatePath } from "next/cache";
-import { prisma } from "@/lib/prisma";
-import { bacaSesi } from "@/lib/sesi";
 import { simpanUlasan, ubahUlasan } from "@/app/katalog/ulasan-actions";
+import { ambilSesi } from "@/lib/dal";
+import { prisma } from "@/lib/prisma";
 
 function formUlasan({
   name = "Pelanggan Uji",
@@ -43,9 +47,11 @@ function formUlasan({
 describe("Server Action ubahUlasan", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(bacaSesi).mockResolvedValue({
+    vi.mocked(ambilSesi).mockResolvedValue({
+      id: "admin-test",
+      peran: "ADMIN",
+      name: "Admin Test",
       email: "admin@test.com",
-      kedaluwarsa: Date.now() + 60_000,
     });
   });
 

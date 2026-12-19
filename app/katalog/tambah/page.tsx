@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import FormProduk from "@/components/FormProduk";
 import { keluar } from "@/app/(auth)/actions";
-import { bacaSesi } from "@/lib/sesi";
+import { sesiWajib } from "@/lib/dal";
 
 export const metadata: Metadata = {
   title: "Tambah Produk | MTM Solusindo",
@@ -26,8 +25,7 @@ export default function TambahProdukPage() {
 
 async function IsiTambahProduk() {
   await connection();
-  const sesi = await bacaSesi();
-  if (!sesi) redirect("/masuk");
+  const sesi = await sesiWajib();
 
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-12">

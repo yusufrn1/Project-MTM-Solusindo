@@ -1,6 +1,8 @@
 import { revalidateTag } from "next/cache";
 import { Prisma } from "@/generated/prisma/client";
+import { ambilSesi } from "@/lib/dal";
 import { cariItem } from "@/lib/dal/item";
+import { boleh } from "@/lib/otorisasi";
 import { prisma } from "@/lib/prisma";
 import {
   skemaProdukApi,
@@ -99,6 +101,25 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const instance = new URL(request.url).pathname;
 
+  const pengguna = await ambilSesi();
+  if (!pengguna) {
+    return problem(
+      401,
+      "Unauthorized",
+      "Autentikasi diperlukan untuk membuat produk.",
+      instance,
+    );
+  }
+
+  if (!boleh(pengguna, "item:buat")) {
+    return problem(
+      403,
+      "Forbidden",
+      "Anda tidak memiliki izin untuk membuat produk.",
+      instance,
+    );
+  }
+
   const body = await readJson(request);
 
   if (!body.success) {
@@ -133,6 +154,7 @@ export async function POST(request: Request) {
       data: {
         ...payload,
         integrityTag,
+        pemilikId: pengguna.id,
       },
       select: {
         id: true,
