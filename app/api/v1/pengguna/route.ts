@@ -1,4 +1,5 @@
 import { ambilSesi } from "@/lib/dal";
+import { catatKejadian } from "@/lib/log-keamanan";
 import { boleh } from "@/lib/otorisasi";
 import { prisma } from "@/lib/prisma";
 import { problem } from "@/lib/api/problem";
@@ -8,6 +9,10 @@ export async function GET(request: Request) {
 
   const pengguna = await ambilSesi();
   if (!pengguna) {
+    catatKejadian("akses_ditolak", {
+      userId: "anonim",
+      rute: "GET /api/v1/pengguna",
+    });
     return problem(
       401,
       "Unauthorized",
@@ -17,6 +22,10 @@ export async function GET(request: Request) {
   }
 
   if (!boleh(pengguna, "pengguna:lihat")) {
+    catatKejadian("akses_ditolak", {
+      userId: pengguna.id,
+      rute: "GET /api/v1/pengguna",
+    });
     return problem(
       403,
       "Forbidden",

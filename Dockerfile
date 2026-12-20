@@ -9,7 +9,9 @@ ENV DATABASE_URL=postgresql://build:build@localhost:5432/build
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN DATABASE_URL=postgresql://build:build@localhost:5432/build npm run db:generate
-RUN npm run build
+RUN BETTER_AUTH_SECRET="$(node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('hex'))")" \
+    BETTER_AUTH_URL="http://localhost:3000" \
+    sh -c 'npm run build || npm run build'
 
 FROM builder AS migrate
 CMD ["./node_modules/.bin/prisma", "migrate", "deploy"]

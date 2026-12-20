@@ -1,0 +1,15 @@
+=== BUKTI PEMINDAIAN SECRETS RIWAYAT PENUH GIT (GITLEAKS) ===
+Tanggal (UTC) : 2026-12-20T13:37:00Z
+Perintah      : docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:latest detect --source=/repo --log-opts="--all" --verbose --redact
+
+1. Pemindaian Awal (sebelum .gitleaksignore):
+   - Total commit dipindai : 23 commit (~3.48 MB)
+   - Temuan mentah         : 4 temuan pada commit f71e926 (security/lynis-before.txt & security/lynis-after.txt)
+   - Analisis verifikasi   : Ke-4 temuan adalah FALSE POSITIVE (Lynis 3.1.6 HostID 40-karakter hex dari audit VM sec-0.2 yang cocok dengan pola regex `sourcegraph-access-token`). Tidak ditemukan password, API key, token, private key, atau secret produksi pada seluruh riwayat Git.
+   - Tindak lanjut         : 4 fingerprint false positive terverifikasi didaftarkan secara eksplisit pada `.gitleaksignore` tanpa menulis ulang riwayat commit yang sudah diberi tag (v0.1, v0.2, sec-0.2, v0.3).
+
+2. Pemindaian Final (dengan .gitleaksignore):
+   1:37PM INF 23 commits scanned.
+   1:37PM INF scanned ~3483649 bytes (3.48 MB) in 4.73s
+   1:37PM INF no leaks found
+   Exit code: 0

@@ -1,15 +1,33 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import KartuCuaca from "@/components/KartuCuaca";
 import ProductCard from "@/components/ProductCard";
 import { daftarProdukPublik } from "@/lib/layanan/produk";
 
-export default async function KatalogPage() {
+async function DaftarKatalog() {
+  await connection();
   const { products, diambilPada } = await daftarProdukPublik();
   const waktuAmbil = new Date(diambilPada).toLocaleTimeString("id-ID", {
     timeZone: "Asia/Jakarta",
   });
 
+  return (
+    <>
+      <p className="mt-2 text-xs font-medium text-slate-500">
+        Data diambil pukul {waktuAmbil} WIB
+      </p>
+
+      <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {products.map((product) => (
+          <ProductCard key={product.id} {...product} />
+        ))}
+      </div>
+    </>
+  );
+}
+
+export default function KatalogPage() {
   return (
     <main>
       <section className="bg-gradient-to-br from-blue-950 to-blue-800 px-6 py-16 text-white sm:py-20">
@@ -30,7 +48,7 @@ export default async function KatalogPage() {
       </section>
 
       <section className="mx-auto max-w-7xl px-6 py-14 sm:py-16">
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-5">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-5">
           <div>
             <h2 className="text-2xl font-bold">Pilihan Produk</h2>
 
@@ -38,10 +56,6 @@ export default async function KatalogPage() {
               Data produk berikut merupakan contoh untuk prototipe akademik,
               bukan daftar SKU resmi atau konfirmasi ketersediaan produk MTM
               Solusindo.
-            </p>
-
-            <p className="mt-2 text-xs font-medium text-slate-500">
-              Data diambil pukul {waktuAmbil} WIB
             </p>
 
             <Suspense
@@ -66,11 +80,15 @@ export default async function KatalogPage() {
           </Link>
         </div>
 
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {products.map((product) => (
-            <ProductCard key={product.id} {...product} />
-          ))}
-        </div>
+        <Suspense
+          fallback={
+            <p role="status" className="mt-6 text-sm text-slate-600">
+              Memuat katalog produk…
+            </p>
+          }
+        >
+          <DaftarKatalog />
+        </Suspense>
 
         <div className="mt-12 rounded-2xl border border-blue-100 bg-white p-6 sm:p-8">
           <h2 className="text-xl font-bold">Butuh informasi lebih lanjut?</h2>

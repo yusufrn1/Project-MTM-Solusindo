@@ -1,3 +1,9 @@
+# Dokumentasi Keamanan MTM Solusindo (`sec-0.2` & `sec-0.3`)
+
+> **Tugas 3 Keamanan Komputasi dan Siber (`sec-0.3`)** — Kontrol Jaringan & Data (Bagian A) serta Deteksi & Respons Insiden (Bagian B) tersedia lengkap di [**`security/sec-0.3/README.md`**](sec-0.3/README.md).
+
+---
+
 # Tugas 2 Keamanan `sec-0.2`
 
 ## Status

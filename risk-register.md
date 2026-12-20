@@ -33,3 +33,16 @@ Skor adalah penilaian awal sebelum kontrol baru diterapkan, bukan statistik insi
 | Scan before/after dan SBOM CycloneDX | R-04, R-05 | Perintah terdokumentasi; image, scan, dan SBOM belum dihasilkan |
 
 Kontrol dan bukti dikelola pada direktori `security/`. Baris yang berstatus belum dijalankan tidak boleh dinyatakan lulus sampai bukti aktual ditambahkan.
+
+## Addendum Kontrol `sec-0.3` (Keamanan Jaringan, Data, Deteksi & Respons Insiden)
+
+| Kontrol `sec-0.3` | Risiko Terkait | Bukti Aktual | Status |
+|---|---|---|---|
+| Segmentasi 2 network (`edge` + `backend internal:true`), `app:3000` & `db:5432` tanpa port host, `proxy -> db` diblokir | R-01, R-05 | `security/sec-0.3/network-tls-evidence.txt` (`nmap`, `docker inspect`, `nc` diblokir) | Terverifikasi |
+| Reverse proxy Nginx TLS 1.2 & TLS 1.3 only (tolak TLS 1.0/1.1), HTTP->HTTPS 301, HSTS | R-03, R-05 | `security/sec-0.3/network-tls-evidence.txt` (`openssl s_client`) | Terverifikasi |
+| Pemindaian secrets riwayat penuh Git (`gitleaks --log-opts="--all"`) & `.gitleaksignore` untuk 4 FP Lynis HostID | R-03 | `security/sec-0.3/gitleaks-evidence.txt` (23 commit, 0 leaks) | Terverifikasi |
+| Klasifikasi data + backup PostgreSQL terkompresi SHA-256 & uji pemulihan terukur (0,28 dtk, 6/6 HMAC valid) | R-01, R-03, R-05 | `security/sec-0.3/data-classification.md`, `security/sec-0.3/backup-restore-evidence.txt` | Terverifikasi |
+| Log terpusat UTC tersinkron (`proxy`, `app`, `db`) + 3 skenario deteksi + tuning TP/FP (5 alert -> 3 TP, 0 FP) | R-01, R-02, R-04, R-06 | `security/sec-0.3/alert-analysis-and-tuning.md`, `security/sec-0.3/detection-alerts-evidence.txt` | Terverifikasi |
+| Playbook IR (peran, decision point, containment, recovery, RTO/RPO) + simulasi insiden end-to-end (RTO aktual 4,17 dtk ≤ 900 dtk) | R-04, R-05, R-06 | `security/sec-0.3/incident-response-playbook.md`, `security/sec-0.3/incident-simulation-report.md`, `security/sec-0.3/incident-simulation-evidence.txt` | Terverifikasi |
+
+Analisis lengkap perbandingan skor sebelum–sesudah dan risiko residual tersedia di [`security/sec-0.3/risk-comparison.md`](security/sec-0.3/risk-comparison.md).

@@ -2,8 +2,8 @@
 set -eu
 
 case "${APP_DB_PASSWORD:-}" in
-  ""|*[!a-fA-F0-9]*)
-    echo "APP_DB_PASSWORD must be a non-empty hexadecimal secret." >&2
+  ""|*[!a-zA-Z0-9._-]*)
+    echo "APP_DB_PASSWORD must be a non-empty URL-safe secret." >&2
     exit 1
     ;;
 esac
@@ -15,7 +15,9 @@ psql \
   --set=owner_name="$POSTGRES_USER" \
   --username "$POSTGRES_USER" \
   --dbname "$POSTGRES_DB" <<'SQL'
-CREATE ROLE mtm_runtime LOGIN PASSWORD :'app_password';
+SELECT 'CREATE ROLE mtm_runtime LOGIN'
+WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'mtm_runtime')\gexec
+ALTER ROLE mtm_runtime WITH LOGIN PASSWORD :'app_password';
 GRANT CONNECT ON DATABASE :"database_name" TO mtm_runtime;
 GRANT USAGE ON SCHEMA public TO mtm_runtime;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO mtm_runtime;

@@ -1,0 +1,51 @@
+﻿=== HASIL DETEKSI SEBELUM TUNING (BASELINE) ===
+=== RINGKASAN LOG TERPUSAT & DETEKSI PERINGATAN (mode=baseline, since=5m) ===
+Waktu Evaluasi (UTC) : 2026-12-20T13:47:54.146Z
+Total Event Log      : 589 ({"nginx-proxy":50,"proxy":20,"app":481,"db":38})
+Total Peringatan     : 5
+
+[LOW] RULE-01-FP LOGIN_FAIL_BASELINE | target=c***@contoh.test | count=1 | 2026-12-20T13:46:23.940Z .. 2026-12-20T13:46:23.940Z
+  Detail: Ambang baseline terlalu sensitif (>=1 login_gagal) memicu peringatan untuk c***@contoh.test (1x).
+[HIGH] RULE-01 BRUTE_FORCE_LOGIN | target=ip=172.20.0.1 | count=9 | 2026-12-20T13:46:23+00:00 .. 2026-12-20T13:46:24+00:00
+  Detail: Terdeteksi lonjakan brute-force login ditolak rate-limit (HTTP 429 pada POST /api/auth/sign-in/email sebanyak 9x).
+[HIGH] RULE-02 UNAUTHORIZED_ACCESS_IDOR | target=userId=jIe5AQZmT3leekdiZ71ZEbVIExW7mQ3q | count=3 | 2026-12-20T13:46:24.295Z .. 2026-12-20T13:46:24.315Z
+  Detail: Percobaan akses ditolak pada rute: PATCH /api/v1/products/[id], DELETE /api/v1/products/[id], GET /api/v1/pengguna.
+[HIGH] RULE-03 WEB_INJECTION_PROBE | target=172.20.0.1 | count=2 | 2026-12-20T13:46:24+00:00 .. 2026-12-20T13:46:24+00:00
+  Detail: Terdeteksi pola payload SQLi/Traversal/XSS pada URI: /api/v1/products?q=%27%20OR%201=1-- | /api/v1/products?q=%27%20UNION%20SELECT%201--
+[LOW] RULE-03-FP BENIGN_404_BURST_BASELINE | target=172.20.0.1 | count=3 | 2026-12-20T13:46:24+00:00 .. 2026-12-20T13:46:24+00:00
+  Detail: Ambang baseline (>=2 HTTP 404) terpicu oleh navigasi normal: /api/v1/products/7, /api/v1/products/7, 
+
+=== HASIL DETEKSI SESUDAH TUNING (TUNED) ===
+=== RINGKASAN LOG TERPUSAT & DETEKSI PERINGATAN (mode=tuned, since=5m) ===
+Waktu Evaluasi (UTC) : 2026-12-20T13:47:54.988Z
+Total Event Log      : 589 ({"nginx-proxy":50,"proxy":20,"app":481,"db":38})
+Total Peringatan     : 3
+
+[HIGH] RULE-01 BRUTE_FORCE_LOGIN | target=ip=172.20.0.1 | count=9 | 2026-12-20T13:46:23+00:00 .. 2026-12-20T13:46:24+00:00
+  Detail: Terdeteksi lonjakan brute-force login ditolak rate-limit (HTTP 429 pada POST /api/auth/sign-in/email sebanyak 9x).
+[HIGH] RULE-02 UNAUTHORIZED_ACCESS_IDOR | target=userId=jIe5AQZmT3leekdiZ71ZEbVIExW7mQ3q | count=3 | 2026-12-20T13:46:24.295Z .. 2026-12-20T13:46:24.315Z
+  Detail: Percobaan akses ditolak pada rute: PATCH /api/v1/products/[id], DELETE /api/v1/products/[id], GET /api/v1/pengguna.
+[HIGH] RULE-03 WEB_INJECTION_PROBE | target=172.20.0.1 | count=2 | 2026-12-20T13:46:24+00:00 .. 2026-12-20T13:46:24+00:00
+  Detail: Terdeteksi pola payload SQLi/Traversal/XSS pada URI: /api/v1/products?q=%27%20OR%201=1-- | /api/v1/products?q=%27%20UNION%20SELECT%201--
+
+=== SAMPEL LOG JSON TERPUSAT (APP) ===
+app-1  | {"waktu":"2026-12-20T13:46:23.940Z","jenis":"login_gagal","email":"c***@contoh.test","rute":"/sign-in/email"}
+app-1  | {"waktu":"2026-12-20T13:46:24.295Z","jenis":"akses_ditolak","userId":"jIe5AQZmT3leekdiZ71ZEbVIExW7mQ3q","itemId":7,"rute":"PATCH /api/v1/products/[id]"}
+app-1  | {"waktu":"2026-12-20T13:46:24.304Z","jenis":"akses_ditolak","userId":"jIe5AQZmT3leekdiZ71ZEbVIExW7mQ3q","itemId":7,"rute":"DELETE /api/v1/products/[id]"}
+app-1  | {"waktu":"2026-12-20T13:46:24.315Z","jenis":"akses_ditolak","userId":"jIe5AQZmT3leekdiZ71ZEbVIExW7mQ3q","rute":"GET /api/v1/pengguna"}
+
+=== SAMPEL LOG JSON TERPUSAT (NGINX PROXY) ===
+proxy-1  | {"waktu":"2026-12-20T13:46:24+00:00","sumber":"nginx-proxy","ip":"172.20.0.1","metode":"POST","uri":"/api/auth/sign-in/email","status":429,"bytes":67,"tls":"TLSv1.3","cipher":"TLS_AES_256_GCM_SHA384","ua":"node"}
+proxy-1  | {"waktu":"2026-12-20T13:46:24+00:00","sumber":"nginx-proxy","ip":"172.20.0.1","metode":"POST","uri":"/api/auth/sign-in/email","status":429,"bytes":67,"tls":"TLSv1.3","cipher":"TLS_AES_256_GCM_SHA384","ua":"node"}
+proxy-1  | {"waktu":"2026-12-20T13:46:24+00:00","sumber":"nginx-proxy","ip":"172.20.0.1","metode":"POST","uri":"/api/auth/sign-in/email","status":429,"bytes":67,"tls":"TLSv1.3","cipher":"TLS_AES_256_GCM_SHA384","ua":"node"}
+proxy-1  | {"waktu":"2026-12-20T13:46:24+00:00","sumber":"nginx-proxy","ip":"172.20.0.1","metode":"POST","uri":"/api/auth/sign-in/email","status":429,"bytes":67,"tls":"TLSv1.3","cipher":"TLS_AES_256_GCM_SHA384","ua":"node"}
+proxy-1  | {"waktu":"2026-12-20T13:46:24+00:00","sumber":"nginx-proxy","ip":"172.20.0.1","metode":"PATCH","uri":"/api/v1/products/7","status":404,"bytes":133,"tls":"TLSv1.3","cipher":"TLS_AES_256_GCM_SHA384","ua":"node"}
+proxy-1  | {"waktu":"2026-12-20T13:46:24+00:00","sumber":"nginx-proxy","ip":"172.20.0.1","metode":"DELETE","uri":"/api/v1/products/7","status":404,"bytes":131,"tls":"TLSv1.3","cipher":"TLS_AES_256_GCM_SHA384","ua":"node"}
+proxy-1  | {"waktu":"2026-12-20T13:46:24+00:00","sumber":"nginx-proxy","ip":"172.20.0.1","metode":"GET","uri":"/api/v1/pengguna","status":403,"bytes":163,"tls":"TLSv1.3","cipher":"TLS_AES_256_GCM_SHA384","ua":"node"}
+proxy-1  | {"waktu":"2026-12-20T13:46:24+00:00","sumber":"nginx-proxy","ip":"172.20.0.1","metode":"GET","uri":"/api/v1/products?q=%27%20OR%201=1--","status":200,"bytes":12,"tls":"TLSv1.3","cipher":"TLS_AES_256_GCM_SHA384","ua":"node"}
+proxy-1  | {"waktu":"2026-12-20T13:46:24+00:00","sumber":"nginx-proxy","ip":"172.20.0.1","metode":"GET","uri":"/api/v1/products?q=%27%20UNION%20SELECT%201--","status":200,"bytes":12,"tls":"TLSv1.3","cipher":"TLS_AES_256_GCM_SHA384","ua":"node"}
+proxy-1  | {"waktu":"2026-12-20T13:46:24+00:00","sumber":"nginx-proxy","ip":"172.20.0.1","metode":"GET","uri":"","status":400,"bytes":150,"tls":"TLSv1.3","cipher":"TLS_AES_256_GCM_SHA384","ua":""}
+proxy-1  | {"waktu":"2026-12-20T13:46:24+00:00","sumber":"nginx-proxy","ip":"172.20.0.1","metode":"DELETE","uri":"/api/v1/products/7","status":204,"bytes":0,"tls":"TLSv1.3","cipher":"TLS_AES_256_GCM_SHA384","ua":"node"}
+proxy-1  | {"waktu":"2026-12-20T13:46:39+00:00","sumber":"nginx-proxy","ip":"127.0.0.1","metode":"GET","uri":"/","status":200,"bytes":25487,"tls":"TLSv1.3","cipher":"TLS_AES_256_GCM_SHA384","ua":"Wget"}
+proxy-1  | {"waktu":"2026-12-20T13:47:09+00:00","sumber":"nginx-proxy","ip":"127.0.0.1","metode":"GET","uri":"/","status":200,"bytes":25487,"tls":"TLSv1.3","cipher":"TLS_AES_256_GCM_SHA384","ua":"Wget"}
+proxy-1  | {"waktu":"2026-12-20T13:47:39+00:00","sumber":"nginx-proxy","ip":"127.0.0.1","metode":"GET","uri":"/","status":200,"bytes":25487,"tls":"TLSv1.3","cipher":"TLS_AES_256_GCM_SHA384","ua":"Wget"}

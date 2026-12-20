@@ -1,0 +1,6 @@
+# Verified false positives: Lynis 3.1.6 HostID (40-char hex hash of machine ID) in sec-0.2 audit logs,
+# falsely matched by Gitleaks rule `sourcegraph-access-token`. Not a secret or credential.
+f71e9269fb0e9d8d7e9c840b774e466b25641af7:security/lynis-before.txt:sourcegraph-access-token:3698
+f71e9269fb0e9d8d7e9c840b774e466b25641af7:security/lynis-before.txt:sourcegraph-access-token:3706
+f71e9269fb0e9d8d7e9c840b774e466b25641af7:security/lynis-after.txt:sourcegraph-access-token:3719
+f71e9269fb0e9d8d7e9c840b774e466b25641af7:security/lynis-after.txt:sourcegraph-access-token:3727

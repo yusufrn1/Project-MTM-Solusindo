@@ -1,7 +1,39 @@
 services:
+  proxy:
+    image: nginxinc/nginx-unprivileged:1.27-alpine
+    ports:
+      - "80:8080"
+      - "443:8443"
+    volumes:
+      - ./security/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./security/sec-0.3/certs:/etc/nginx/certs:ro
+    depends_on:
+      app:
+        condition: service_healthy
+    networks:
+      - edge
+    environment:
+      TZ: UTC
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=32m
+      - /var/cache/nginx:rw,noexec,nosuid,size=32m
+      - /var/run:rw,noexec,nosuid,size=16m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --no-check-certificate -O /dev/null https://127.0.0.1:8443/ || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+
   db:
     image: postgres:17-alpine
     environment:
+      TZ: UTC
       POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
       POSTGRES_USER: mtm_owner
       POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?Set POSTGRES_ADMIN_PASSWORD in .env}
@@ -28,7 +60,12 @@ services:
       context: .
       target: runner
     environment:
+      TZ: UTC
       DATABASE_URL: postgresql://mtm_runtime:${APP_DB_PASSWORD:?Set APP_DB_PASSWORD in .env}@db:5432/${POSTGRES_DB:?Set POSTGRES_DB in .env}?schema=public
+      PRODUCT_INTEGRITY_KEY: ${PRODUCT_INTEGRITY_KEY:?Set PRODUCT_INTEGRITY_KEY in .env}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET in .env}
+      BETTER_AUTH_URL: ${COMPOSE_BETTER_AUTH_URL:-https://localhost}
+      CUACA_API_URL: ${CUACA_API_URL:-https://api.open-meteo.com/v1/forecast}
       DEMO_EMAIL: ${DEMO_EMAIL:?Set DEMO_EMAIL in .env}
       DEMO_KATA_SANDI_HASH: ${DEMO_KATA_SANDI_HASH:?Set a scrypt hash in .env}
       NODE_ENV: production
@@ -36,6 +73,7 @@ services:
       db:
         condition: service_healthy
     networks:
+      - edge
       - backend
     user: "10001:10001"
     read_only: true
@@ -62,7 +100,9 @@ services:
       context: .
       target: migrate
     environment:
+      TZ: UTC
       DATABASE_URL: postgresql://mtm_owner:${POSTGRES_ADMIN_PASSWORD:?Set POSTGRES_ADMIN_PASSWORD in .env}@db:5432/${POSTGRES_DB:?Set POSTGRES_DB in .env}?schema=public
+      PRODUCT_INTEGRITY_KEY: ${PRODUCT_INTEGRITY_KEY:?Set PRODUCT_INTEGRITY_KEY in .env}
     depends_on:
       db:
         condition: service_healthy
@@ -83,5 +123,7 @@ volumes:
   database:
 
 networks:
+  edge:
+    driver: bridge
   backend:
     internal: true

@@ -1,0 +1,18 @@
+﻿=== SIMULASI INSIDEN END-TO-END MTM SOLUSINDO (sec-0.3) ===
+T0 - Mulai Simulasi / Deteksi (UTC): 2026-12-20T13:47:55.823Z
+[Fase 1 - Deteksi & Triase DP-1] Alert TP terdeteksi: 3
+  [HIGH] RULE-01 BRUTE_FORCE_LOGIN | target=ip=172.20.0.1 | count=9 | 2026-12-20T13:46:23+00:00 .. 2026-12-20T13:46:24+00:00
+  [HIGH] RULE-02 UNAUTHORIZED_ACCESS_IDOR | target=userId=jIe5AQZmT3leekdiZ71ZEbVIExW7mQ3q | count=3 | 2026-12-20T13:46:24.295Z .. 2026-12-20T13:46:24.315Z
+  [HIGH] RULE-03 WEB_INJECTION_PROBE | target=172.20.0.1 | count=2 | 2026-12-20T13:46:24+00:00 .. 2026-12-20T13:46:24+00:00
+[Fase 2 - Penahanan DP-2] (2026-12-20T13:47:57.413Z) proxy dihentikan & sesi dicabut (DELETE 5) dalam 0.84 detik.
+(node:20740) Warning: Setting the NODE_TLS_REJECT_UNAUTHORIZED environment variable to '0' makes TLS connections and HTTPS requests insecure by disabling certificate verification.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[Fase 3 - Pemulihan DP-3] (2026-12-20T13:47:59.996Z) Selesai dalam 2.58 detik.
+  Durasi Pemulihan      : 307 ms (0.31 detik)
+  Produk Bertanda HMAC  : 6/6
+  Verifikasi HTTPS GET /api/v1/products -> HTTP 200, produk aktif=6
+
+=== RINGKASAN KETERCAPAIAN RTO / RPO ===
+Total Waktu Penanganan (Deteksi -> Layanan Pulih): 4.17 detik
+Target RTO Playbook : <= 900 detik (15 menit) -> TERCAPAI
+Target RPO Playbook : <= 24 jam (backup terverifikasi SHA-256 sebelum insiden) -> TERCAPAI (0 data hilang pada simulasi)
