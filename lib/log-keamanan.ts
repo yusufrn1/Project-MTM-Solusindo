@@ -1,6 +1,10 @@
 import "server-only";
 
-type Jenis = "akses_ditolak" | "login_gagal";
+type Jenis =
+  | "akses_ditolak"
+  | "login_gagal"
+  | "kunci_dirotasi"
+  | "kunci_dicabut";
 type Nilai = string | number;
 
 // Jangan pernah mengirim kata sandi, token, atau cookie ke fungsi ini

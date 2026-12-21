@@ -18,7 +18,10 @@
     "db:test:integration": "RUN_DB_TESTS=1 vitest run tests/prisma-crud.integration.test.ts",
     "security:hash-demo": "tsx scripts/hash-demo-password.ts",
     "security:test": "vitest run tests/access-control.test.ts tests/password.test.ts",
-    "security:sign-products": "tsx scripts/sign-existing-products.ts"
+    "security:sign-products": "tsx scripts/sign-existing-products.ts",
+    "crypto:test": "vitest run tests/crypto/product-integrity.test.ts tests/crypto/product-attestation.test.ts tests/crypto/key-lifecycle.test.ts tests/api/crypto-attestation.test.ts",
+    "crypto:keys": "tsx scripts/manage-signing-keys.ts",
+    "crypto:benchmark": "tsx scripts/benchmark-crypto.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",

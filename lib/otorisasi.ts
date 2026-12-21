@@ -11,6 +11,7 @@ export const IZIN = {
   "ulasan:kelola": ["ADMIN"],
   "pengguna:lihat": ["ADMIN"],
   "pengguna:ubah-peran": ["ADMIN"],
+  "kunci:kelola": ["ADMIN"],
 } as const satisfies Record<string, readonly Peran[]>;
 
 export type Izin = keyof typeof IZIN;

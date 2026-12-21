@@ -245,3 +245,17 @@ HMAC memberikan integritas dan autentikasi, bukan kerahasiaan: payload tetap ter
 ```bash
 npx vitest run tests/crypto/product-integrity.test.ts tests/ubah-produk-action.test.ts
 ```
+
+### 9.6 Tanda Tangan Digital Ed25519 & Manajemen Siklus Hidup Kunci (Tugas 3 Kriptografi)
+
+Melengkapi HMAC-SHA-256 internal (v0.2), MTM Solusindo mengintegrasikan **tanda tangan digital kunci publik Ed25519 (RFC 8032)** pada alur utama detail & API katalog produk (`GET`/`POST /api/v1/products/[id]/attestation`, `GET`/`POST /api/v1/crypto/public-keys`, dan panel verifikasi di `/katalog/[id]`) beserta manajemen siklus hidup kunci (pembangkitan, penyimpanan aman terpisah dari repo, rotasi berkala `rotated`, dan penanganan kompromi *fail-closed* `revoked`).
+
+- Catatan keputusan desain & benchmark aktual: [`KEPUTUSAN.md`](KEPUTUSAN.md)
+- Dokumentasi lengkap Bagian A & B + panduan demo: [`docs/kriptografi/tugas-3-kriptografi.md`](docs/kriptografi/tugas-3-kriptografi.md)
+- Pengujian & utilitas CLI:
+
+```bash
+npm run crypto:test
+npm run crypto:benchmark
+npm run crypto:keys -- status
+```

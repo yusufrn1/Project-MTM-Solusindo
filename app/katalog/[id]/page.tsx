@@ -6,6 +6,8 @@ import { Suspense } from "react";
 import { hapusProduk } from "@/app/katalog/actions";
 import { hapusUlasan } from "@/app/katalog/ulasan-actions";
 import FormUlasan from "@/components/FormUlasan";
+import VerifikasiKeaslianProduk from "@/components/VerifikasiKeaslianProduk";
+import { signProductAttestation } from "@/lib/crypto/product-attestation";
 import { ambilSesi } from "@/lib/dal";
 import { cariProduk } from "@/lib/data";
 import { boleh } from "@/lib/otorisasi";
@@ -46,6 +48,15 @@ async function DetailProduk({
     notFound();
   }
   const pengguna = await ambilSesi();
+  const attestation = signProductAttestation({
+    productId: product.id,
+    kode: product.kode,
+    name: product.name,
+    category: product.category,
+    description: product.description,
+    features: product.features,
+    active: product.aktif,
+  });
   const bolehKelolaProduk = Boolean(
     pengguna &&
       (boleh(pengguna, "item:kelola-semua") ||
@@ -117,6 +128,8 @@ async function DetailProduk({
           >
             Hubungi Kami →
           </Link>
+
+          <VerifikasiKeaslianProduk attestation={attestation} />
 
           {bolehKelolaProduk && (
             <div className="mt-6 flex flex-wrap items-center gap-4 border-t border-slate-200 pt-5">
