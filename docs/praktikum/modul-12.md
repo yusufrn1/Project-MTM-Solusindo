@@ -1,7 +1,7 @@
 # Dokumen Teknis Modul 12 — Pengujian Otomatis
 
 Nama/NIM   : Yusuf Rizky Nugroho / 105224012  
-Repositori : https://github.com/yusufrn1/Project-MTM-Solusindo (branch `praktikum/modul-12`)
+Repositori : https://github.com/yusufrn1/Project-MTM-Solusindo (branch `week-12`)
 
 ---
 
@@ -199,10 +199,9 @@ Running 12 tests using 1 worker
 > **Catatan Kontrak Katalog Publik:** Pada produk MTM Solusindo, `GET /api/v1/products/[id]` memang bersifat publik untuk katalog (sesuai matriks akses `docs/keamanan.md`), sehingga kontrol IDOR diuji pada endpoint mutasi (`PATCH`/`DELETE /api/v1/products/9002`) dan halaman ubah (`/katalog/9002/ubah`).
 
 ### Tangkapan Layar Laporan HTML Playwright
-Jalankan `npx playwright show-report` untuk membuka `playwright-report/index.html`, lalu simpan tangkapan layar ke `docs/praktikum/ss-modul-12/playwright-report.png` dan ganti placeholder berikut:
+Laporan HTML yang dibuka melalui `npx playwright show-report` menunjukkan seluruh **12 uji lulus (0 gagal, 0 flaky, 0 skipped)** pada project `setup` dan `chromium`:
 
-<!-- TODO: Tambahkan tangkapan layar laporan HTML Playwright di sini -->
-`![Laporan HTML Playwright Modul 12](./ss-modul-12/playwright-report.png)`
+![Laporan HTML Playwright Modul 12](./ss-modul-12/playwright-report.png)
 
 ---
 
