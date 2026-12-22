@@ -33,6 +33,25 @@ export async function daftarItemMilik(pengguna: Pengguna) {
   });
 }
 
+export async function ambilItemMilik(pengguna: Pengguna, id: number) {
+  return prisma.product.findFirst({
+    where: {
+      id,
+      ...cakupanItem(pengguna),
+    },
+    select: {
+      id: true,
+      name: true,
+      category: true,
+      description: true,
+      features: true,
+      active: true,
+      pemilikId: true,
+      createdAt: true,
+    },
+  });
+}
+
 export async function buatItemMilik(
   pengguna: Pengguna,
   data: MasukanProduk,

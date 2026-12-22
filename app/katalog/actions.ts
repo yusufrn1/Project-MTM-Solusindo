@@ -17,6 +17,19 @@ import { prisma } from "@/lib/prisma";
 import { skemaProduk, type MasukanProduk } from "@/lib/skema";
 import type { StatusForm } from "@/lib/status-form";
 
+function masukanFormProduk(formData: FormData) {
+  const masukan: Record<string, FormDataEntryValue | null> = {
+    name: formData.get("name"),
+    category: formData.get("category"),
+    description: formData.get("description"),
+    features: formData.get("features"),
+  };
+  if (formData.has("aktif")) {
+    masukan.aktif = formData.get("aktif");
+  }
+  return masukan;
+}
+
 function nilaiForm(formData: FormData): Record<string, string> {
   const entries = Object.fromEntries(formData.entries());
   return {
@@ -68,7 +81,7 @@ export async function simpanProduk(
   }
 
   const nilai = nilaiForm(formData);
-  const hasil = skemaProduk.safeParse(Object.fromEntries(formData.entries()));
+  const hasil = skemaProduk.safeParse(masukanFormProduk(formData));
 
   if (!hasil.success) {
     return {
@@ -112,7 +125,7 @@ export async function ubahProduk(
   }
 
   const nilai = nilaiForm(formData);
-  const hasil = skemaProduk.safeParse(Object.fromEntries(formData.entries()));
+  const hasil = skemaProduk.safeParse(masukanFormProduk(formData));
   if (!hasil.success) {
     return {
       galat: z.flattenError(hasil.error).fieldErrors,

@@ -29,8 +29,11 @@ export const ADMIN: SesiPengguna = {
 };
 
 export async function buatDataUji() {
-  if (!process.env.DATABASE_URL?.includes("produk_test")) {
-    throw new Error("Uji otorisasi wajib menggunakan basis data produk_test.");
+  if (
+    !process.env.DATABASE_URL?.includes("_uji") &&
+    !process.env.DATABASE_URL?.includes("produk_test")
+  ) {
+    throw new Error("Uji otorisasi wajib menggunakan basis data uji (_uji).");
   }
 
   await prisma.review.deleteMany();

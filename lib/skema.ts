@@ -42,7 +42,7 @@ export const skemaKontak = z.object({
     .pipe(z.string().min(10, "Pesan minimal 10 karakter.")),
 });
 
-export const skemaProduk = z.object({
+export const skemaProduk = z.strictObject({
   name: z
     .string()
     .trim()
@@ -105,7 +105,7 @@ const fieldProdukApi = {
   active: z.boolean().optional(),
 };
 
-export const skemaProdukApi = z.object(fieldProdukApi).strict();
+export const skemaProdukApi = z.strictObject(fieldProdukApi);
 
 export const skemaPatchProdukApi = z
   .object(fieldProdukApi)
