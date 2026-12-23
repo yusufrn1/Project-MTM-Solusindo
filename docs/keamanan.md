@@ -85,3 +85,17 @@ Seluruh pengujian otomatis dijalankan melalui `npm run test:run` (Vitest `3.2.7`
 4. **Agregasi log keamanan masih ke `stdout`/`stderr`:** Log JSON terstruktur sudah siap dikirim ke agregator log terpusat (mis. syslog/Loki/SIEM) dan aturan peringatan otomatis pada tahap pengerasan operasi.
 5. **Formulir konsultasi `/kontak` belum dipersistensikan ke database:** Validasi masih berjalan di sisi klien; apabila dijadikan alur bisnis nyata pada Final Project perlu endpoint server-side, validasi Zod, proteksi spam/rate limit, serta kontrol kerahasiaan data pelanggan.
 6. **Upgrade dependensi mayor berisiko *breaking change*:** Pembaruan mayor untuk `next`, `vitest`, atau `prisma` dijadwalkan dengan pengujian regresi penuh sebelum rilis produksi `v1.0`.
+
+---
+
+## 6. Pembaruan Pengujian Otomatis & Audit Dependensi (Modul 12)
+
+1. **Suite Pengujian Berlapis (Vitest 5.1.2 + Playwright 1.66.1):**
+   - **Unit Test (`npm run test:unit`):** 18 berkas uji (127 uji lulus) mencakup skema Zod `z.strictObject` (anti *mass assignment* `pemilikId`), matriks akses `boleh()` dan `cakupanItem()`, mocking Server Actions (`buatItem`, `hapusItem`, `daftar`, `masuk`, `keluar`), RFC 9457 Problem Details, serta logging keamanan.
+   - **Integration Test (`npm run test:integrasi`):** 6 uji DAL terhadap basis data khusus `produk_uji` yang dilindungi guard `_uji` (`scripts/cek-db-uji.ts`, `tests/setup-integrasi.ts`, `bersihkanDb()`), memverifikasi `daftarItemMilik`, `ambilItemMilik`, `hapusItemMilik`, `buatItemMilik`, dan `cariItem` anti-SQLi.
+   - **End-to-End Test (`npm run e2e`):** 12 uji Playwright (3 setup autentikasi + 9 uji Chromium pada build produksi port `3100`) mencakup alur tambah produk hingga tampil di `/katalog`, pengalihan `/katalog/tambah -> /masuk` tanpa sesi, penolakan `401` pada `POST /api/v1/products`, penolakan `403` pada `GET /api/v1/pengguna` untuk `PENGGUNA` (+ kontrol positif `200` untuk `ADMIN`), penolakan IDOR `404` pada `PATCH`/`DELETE /api/v1/products/9002` + UI 404 pada `/katalog/9002/ubah`, serta verifikasi header keamanan HTTP.
+   - **Cakupan Kode (`npm run test:cakupan`):** Lines **77,51%** (ambang 70%), Branches **65,99%** (ambang 60%), Statements **76,74%**, Functions **80,00%**.
+2. **Triase Audit Dependensi (`docs/bukti/audit-modul-12.txt`):**
+   - Eksekusi `npm audit --omit=dev --audit-level=high` mengembalikan kode keluar `1` dengan 6 temuan (4 high, 2 moderate).
+   - **Temuan High (`effect <=3.22.0` GHSA-7589-6fvf-x4pw dan `mysql2 <=3.24.6` GHSA-f763-mv98-7rv9):** Keduanya merupakan dependensi transitif dari `prisma@7.10.1` (`@prisma/config` -> `effect`, serta driver `mysql2`). `npm audit fix --force` tidak dijalankan karena akan menurunkan `prisma` ke `6.19.3` (*breaking change* pada adapter PostgreSQL & konfigurasi Prisma 7). **Mitigasi:** Produk hanya memakai PostgreSQL (`@prisma/adapter-pg`, bukan `mysql2`), tidak mengeksekusi input pengguna ke `Schema.TemplateLiteral` milik `effect`, dan `.github/dependabot.yml` telah diaktifkan untuk memantau rilis patch Prisma 7 secara mingguan.
+   - **Temuan Moderate (`next 16.4.1` dan `semver` via `sharp`):** Di bawah ambang `high`; pembaruan `next` ke `16.5.3+` dijadwalkan setelah verifikasi kompatibilitas *Cache Components* dan dipantau melalui Dependabot.

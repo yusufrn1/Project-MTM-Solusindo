@@ -25,6 +25,19 @@ function nilaiFormProduk(formData: FormData): Record<string, string> {
   };
 }
 
+function masukanFormProduk(formData: FormData) {
+  const masukan: Record<string, FormDataEntryValue | null> = {
+    name: formData.get("name"),
+    category: formData.get("category"),
+    description: formData.get("description"),
+    features: formData.get("features"),
+  };
+  if (formData.has("aktif")) {
+    masukan.aktif = formData.get("aktif");
+  }
+  return masukan;
+}
+
 export async function buatItem(
   _sebelumnya: StatusForm,
   formData: FormData,
@@ -39,7 +52,7 @@ export async function buatItem(
   }
 
   const nilai = nilaiFormProduk(formData);
-  const hasil = skemaProduk.safeParse(Object.fromEntries(formData.entries()));
+  const hasil = skemaProduk.safeParse(masukanFormProduk(formData));
 
   if (!hasil.success) {
     return {
